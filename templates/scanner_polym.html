@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolyM Scanner — Cloud</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#0a0e17;--bg2:#111827;--bg3:#1a2235;--bg4:#243049;--green:#00e676;--red:#ff1744;--gold:#ffd600;--cyan:#00e5ff;--purple:#b388ff;--orange:#ff9100;--text:#e0e6f0;--dim:#6b7a99;--border:#1e293b}
+  body{font-family:'Courier New',monospace;background:var(--bg);color:var(--text)}
+  .topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+  .topbar a{color:var(--dim);text-decoration:none;font-size:12px;padding:4px 12px;border:1px solid var(--border);border-radius:4px}
+  .topbar a:hover{color:var(--purple);border-color:var(--purple)}
+  .topbar h1{font-size:18px;color:var(--purple);font-weight:bold;letter-spacing:2px}
+  .topbar h1 span{color:var(--gold)}
+  .controls{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center;background:var(--bg2)}
+  .scan-btn{padding:12px 24px;font-family:inherit;font-size:13px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s;background:linear-gradient(135deg,var(--purple),#7c4dff);color:#fff}
+  .scan-btn:hover{transform:translateY(-1px)}
+  .scan-btn.scanning{animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  .progress{font-size:12px;color:var(--cyan);flex:1}
+  .timestamp{font-size:11px;color:var(--dim)}
+  .content{padding:16px 24px;max-width:1200px;margin:0 auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{background:var(--bg4);padding:8px 6px;text-align:left;font-size:11px;color:var(--purple);cursor:pointer;white-space:nowrap;position:sticky;top:0}
+  th:hover{color:var(--gold)}
+  td{padding:8px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+  tr:hover{background:var(--bg3)}
+  .signal{font-weight:bold;padding:3px 10px;border-radius:4px;font-size:11px}
+  .sig-buy{background:rgba(0,230,118,.12);color:var(--green)}
+  .sig-sbuy{background:rgba(0,230,118,.25);color:var(--green);font-weight:900}
+  .sig-sell{background:rgba(255,23,68,.12);color:var(--red)}
+  .sig-wsell{background:rgba(255,23,68,.08);color:var(--red)}
+  .sig-hold{background:rgba(255,214,0,.12);color:var(--gold)}
+  .edge-pos{color:var(--green)}.edge-neg{color:var(--red)}
+  .bar{display:inline-block;height:8px;border-radius:2px;vertical-align:middle}
+  .empty{text-align:center;padding:60px;color:var(--dim)}
+  .empty .icon{font-size:40px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="/">← Hub</a>
+  <h1>POLY<span>M</span> SCANNER</h1>
+  <span style="font-size:11px;color:var(--dim)">Prediction Markets | Edge Detection | Cloud</span>
+</div>
+<div class="controls">
+  <button class="scan-btn" id="scanBtn" onclick="startScan()">SCAN MARKETS</button>
+  <div class="progress" id="progress">Click scan to analyze prediction markets for edge opportunities</div>
+  <div class="timestamp" id="ts"></div>
+</div>
+<div class="content" id="content">
+  <div class="empty"><div class="icon">🔮</div>Click SCAN MARKETS to find mispriced prediction markets<br><span style="font-size:11px">Edge detection, fair value estimation, signal generation</span></div>
+</div>
+
+<script>
+let results=[],poll=null;
+
+async function startScan(){
+  const b=document.getElementById('scanBtn');b.classList.add('scanning');b.textContent='SCANNING...';
+  document.getElementById('progress').textContent='Starting scan...';
+  try{await fetch('/api/polym/scan');if(poll)clearInterval(poll);poll=setInterval(check,1500)}catch(e){document.getElementById('progress').textContent='Error: '+e;b.classList.remove('scanning');b.textContent='SCAN MARKETS'}}
+
+async function check(){
+  try{const r=await(await fetch('/api/polym/status')).json();document.getElementById('progress').textContent=r.progress||r.status;
+  if(r.status==='complete'){clearInterval(poll);poll=null;
+    const d=await(await fetch('/api/polym/results')).json();
+    results=d.results||[];
+    document.getElementById('ts').textContent='Last: '+d.timestamp;
+    document.getElementById('scanBtn').classList.remove('scanning');
+    document.getElementById('scanBtn').textContent='SCAN MARKETS';
+    render()}}catch(e){}}
+
+function render(){
+  const el=document.getElementById('content');
+  if(!results.length){el.innerHTML='<div class="empty">No results yet</div>';return}
+  let h='<table><thead><tr><th>Market</th><th>YES $</th><th>NO $</th><th>Fair Value</th><th>Edge %</th><th>24h Chg</th><th>Volume 24h</th><th>Liquidity</th><th>Signal</th></tr></thead><tbody>';
+  results.forEach(r=>{
+    const sc=r.signal.includes('STRONG BUY')?'sig-sbuy':r.signal.includes('BUY')?'sig-buy':r.signal.includes('SELL')&&!r.signal.includes('WEAK')?'sig-sell':r.signal.includes('WEAK')?'sig-wsell':'sig-hold';
+    const ec=r.edge_pct>=0?'edge-pos':'edge-neg';
+    const cc=r.change_24h>=0?'var(--green)':'var(--red)';
+    const bw=Math.min(Math.abs(r.edge_pct)*3,100);
+    const bc=r.edge_pct>=0?'var(--green)':'var(--red)';
+    h+=`<tr><td style="color:var(--gold);font-weight:bold;max-width:200px;overflow:hidden;text-overflow:ellipsis">${r.market}</td><td>$${r.yes_price.toFixed(2)}</td><td>$${r.no_price.toFixed(2)}</td><td style="color:var(--cyan)">$${r.fair_value.toFixed(2)}</td><td class="${ec}">${r.edge_pct>=0?'+':''}${r.edge_pct}% <span class="bar" style="width:${bw}px;background:${bc}"></span></td><td style="color:${cc}">${r.change_24h>=0?'+':''}${r.change_24h}%</td><td>$${r.volume_24h.toLocaleString()}</td><td>$${r.liquidity.toLocaleString()}</td><td><span class="signal ${sc}">${r.signal}</span></td></tr>`});
+  h+='</tbody></table>';el.innerHTML=h}
+</script>
+</body>
+</html>

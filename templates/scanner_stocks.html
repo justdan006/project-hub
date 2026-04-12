@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stocks/Options Scanner — Cloud</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#0a0e17;--bg2:#111827;--bg3:#1a2235;--bg4:#243049;--green:#00e676;--red:#ff1744;--gold:#ffd600;--cyan:#00e5ff;--purple:#b388ff;--orange:#ff9100;--text:#e0e6f0;--dim:#6b7a99;--border:#1e293b}
+  body{font-family:'Courier New',monospace;background:var(--bg);color:var(--text)}
+  .topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+  .topbar a{color:var(--dim);text-decoration:none;font-size:12px;padding:4px 12px;border:1px solid var(--border);border-radius:4px}
+  .topbar a:hover{color:var(--cyan);border-color:var(--cyan)}
+  .topbar h1{font-size:18px;color:var(--gold);font-weight:bold;letter-spacing:2px}
+  .topbar h1 span{color:var(--cyan)}
+  .controls{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center;background:var(--bg2)}
+  .scan-btn{padding:12px 24px;font-family:inherit;font-size:13px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s}
+  .scan-btn:hover{transform:translateY(-1px)}
+  .btn-go{background:linear-gradient(135deg,var(--green),#00bfa5);color:#000}
+  .scan-btn.scanning{animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  .progress{font-size:12px;color:var(--cyan);flex:1}
+  .timestamp{font-size:11px;color:var(--dim)}
+  .tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg2)}
+  .tab{flex:1;padding:12px;text-align:center;font-size:12px;font-weight:bold;cursor:pointer;border-bottom:2px solid transparent;color:var(--dim);transition:all .2s}
+  .tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+  .tab .ct{background:var(--bg4);padding:1px 8px;border-radius:10px;font-size:10px;margin-left:4px}
+  .content{padding:16px 24px;max-width:1200px;margin:0 auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{background:var(--bg4);padding:8px 6px;text-align:left;font-size:11px;color:var(--cyan);cursor:pointer;white-space:nowrap;position:sticky;top:0}
+  th:hover{color:var(--gold)}
+  td{padding:6px;border-bottom:1px solid var(--border);white-space:nowrap}
+  tr:hover{background:var(--bg3)}
+  .score{font-weight:bold;padding:2px 8px;border-radius:4px}
+  .high{color:var(--green)}.med{color:var(--gold)}.low{color:var(--red)}
+  .dir-buy{color:var(--green)}.dir-sell{color:var(--red)}.dir-neut{color:var(--gold)}
+  .empty{text-align:center;padding:60px;color:var(--dim)}
+  .empty .icon{font-size:40px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="/">← Hub</a>
+  <h1>STOCKS<span>/OPTIONS</span> SCANNER</h1>
+  <span style="font-size:11px;color:var(--dim)">150 Stocks | $0.50-$90 | Cloud</span>
+</div>
+<div class="controls">
+  <button class="scan-btn btn-go" id="scanBtn" onclick="startScan()">SCAN MARKET</button>
+  <div class="progress" id="progress">Click scan to analyze 150 stocks with full options chain</div>
+  <div class="timestamp" id="ts"></div>
+</div>
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('stocks',this)">TOP 20 STOCKS <span class="ct" id="sCount">0</span></div>
+  <div class="tab" onclick="switchTab('options',this)">OPTIONS CHAIN <span class="ct" id="oCount">0</span></div>
+</div>
+<div class="content" id="content">
+  <div class="empty"><div class="icon">📈</div>Click SCAN MARKET to analyze 150 stocks<br><span style="font-size:11px">Runs in the cloud — your browser just displays results</span></div>
+</div>
+
+<script>
+let stocks=[],options=[],tab='stocks',poll=null;
+
+async function startScan(){
+  const b=document.getElementById('scanBtn');b.classList.add('scanning');b.textContent='SCANNING...';
+  document.getElementById('progress').textContent='Starting scan...';
+  try{await fetch('/api/stocks/scan');if(poll)clearInterval(poll);poll=setInterval(check,2000)}catch(e){document.getElementById('progress').textContent='Error: '+e;b.classList.remove('scanning');b.textContent='SCAN MARKET'}}
+
+async function check(){
+  try{const r=await(await fetch('/api/stocks/status')).json();document.getElementById('progress').textContent=r.progress||r.status;
+  if(r.status==='complete'){clearInterval(poll);poll=null;
+    const d=await(await fetch('/api/stocks/results')).json();
+    stocks=d.stocks||[];options=d.options||[];
+    document.getElementById('sCount').textContent=stocks.length;
+    document.getElementById('oCount').textContent=options.length;
+    document.getElementById('ts').textContent='Last: '+d.timestamp;
+    document.getElementById('scanBtn').classList.remove('scanning');
+    document.getElementById('scanBtn').textContent='SCAN MARKET';
+    render()}}catch(e){}}
+
+function switchTab(t,el){tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');render()}
+
+function render(){
+  const el=document.getElementById('content');
+  if(tab==='stocks'){
+    if(!stocks.length){el.innerHTML='<div class="empty">No stock results yet</div>';return}
+    let h='<table><thead><tr><th>#</th><th>Ticker</th><th>Score</th><th>Dir</th><th>Price</th><th>Chg%</th><th>RSI</th><th>Vol</th><th>Entry</th><th>Stop</th><th>TP1</th><th>R:R</th><th>Signals</th></tr></thead><tbody>';
+    stocks.forEach((s,i)=>{
+      const sc=s.score>=70?'high':s.score>=45?'med':'low';
+      const dc=s.direction==='BUY'?'dir-buy':s.direction==='SELL'?'dir-sell':'dir-neut';
+      h+=`<tr><td>${i+1}</td><td style="color:var(--gold);font-weight:bold">${s.ticker}</td><td><span class="score ${sc}">${s.score}</span></td><td class="${dc}">${s.direction}</td><td>$${s.price.toFixed(2)}</td><td style="color:${s.change>=0?'var(--green)':'var(--red)'}">${s.change>=0?'+':''}${s.change.toFixed(2)}%</td><td>${s.rsi}</td><td>${s.vol_ratio}x</td><td style="color:var(--cyan)">$${s.entry}</td><td style="color:var(--red)">$${s.stop}</td><td style="color:var(--green)">$${s.tp1}</td><td>1:${s.risk_reward}</td><td style="font-size:10px;color:var(--dim)">${(s.signals||[]).join(', ')}</td></tr>`});
+    h+='</tbody></table>';el.innerHTML=h}
+  else{
+    if(!options.length){el.innerHTML='<div class="empty">No options results yet</div>';return}
+    let h='<table><thead><tr><th>Move</th><th>Sym</th><th>C/P</th><th>Strike</th><th>Expiry</th><th>DTE</th><th>Ask</th><th>Vol</th><th>OI</th><th>IV%</th><th>Money</th></tr></thead><tbody>';
+    options.forEach(o=>{
+      const mc=o.move_score>=70?'high':o.move_score>=40?'med':'low';
+      const tc=o.type==='C'?'var(--green)':'var(--red)';
+      h+=`<tr><td><span class="score ${mc}">${o.move_score}</span></td><td style="color:var(--gold);font-weight:bold">${o.symbol}</td><td style="color:${tc}">${o.type}</td><td>$${o.strike}</td><td>${o.expiry}</td><td>${o.dte}d</td><td>$${o.ask}</td><td style="color:var(--cyan)">${o.volume.toLocaleString()}</td><td>${o.open_interest.toLocaleString()}</td><td>${o.iv}%</td><td>${o.moneyness}</td></tr>`});
+    h+='</tbody></table>';el.innerHTML=h}
+}
+</script>
+</body>
+</html>

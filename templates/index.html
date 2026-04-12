@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Hub — Dashboard</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#0a0e17;--bg2:#111827;--bg3:#1a2235;--card:#141c2e;--border:#1e293b;--text:#e0e6f0;--dim:#6b7a99;--green:#00e676;--red:#ff1744;--gold:#ffd600;--cyan:#00e5ff;--purple:#b388ff;--orange:#ff9100;--blue:#448aff}
+  body{font-family:'Segoe UI','Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  /* ── Header ── */
+  .header{background:var(--bg2);border-bottom:1px solid var(--border);padding:20px 40px;display:flex;align-items:center;justify-content:space-between}
+  .logo{font-size:28px;font-weight:800;letter-spacing:3px}
+  .logo .accent{color:var(--cyan)}
+  .logo .dot{color:var(--gold)}
+  .header-meta{font-size:12px;color:var(--dim)}
+  .header-meta span{color:var(--cyan)}
+
+  /* ── Hero ── */
+  .hero{text-align:center;padding:50px 20px 30px}
+  .hero h1{font-size:22px;font-weight:300;color:var(--dim);margin-bottom:8px}
+  .hero h1 strong{color:var(--text);font-weight:600}
+  .hero p{font-size:13px;color:var(--dim);max-width:500px;margin:0 auto}
+
+  /* ── Grid ── */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:1100px;margin:0 auto;padding:20px 40px 60px}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}}
+
+  /* ── Cards ── */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px 28px;cursor:pointer;transition:all .3s ease;position:relative;overflow:hidden;text-decoration:none;color:var(--text);display:block}
+  .card:hover{transform:translateY(-6px);border-color:var(--cyan);box-shadow:0 20px 60px rgba(0,229,255,.08)}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:16px 16px 0 0}
+
+  .card.stocks::before{background:linear-gradient(90deg,var(--green),var(--cyan))}
+  .card.tiktok::before{background:linear-gradient(90deg,#ff0050,#00f2ea)}
+  .card.sports::before{background:linear-gradient(90deg,var(--orange),var(--gold))}
+  .card.video::before{background:linear-gradient(90deg,var(--red),var(--purple))}
+  .card.apps::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+  .card.polym::before{background:linear-gradient(90deg,var(--purple),var(--gold))}
+
+  .card-icon{font-size:42px;margin-bottom:16px;display:block}
+  .card-title{font-size:20px;font-weight:700;margin-bottom:6px}
+  .card-desc{font-size:13px;color:var(--dim);line-height:1.5;margin-bottom:16px}
+  .card-tag{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.5px}
+
+  .card.stocks .card-tag{background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+  .card.tiktok .card-tag{background:rgba(255,0,80,.12);color:#ff0050;border:1px solid rgba(255,0,80,.25)}
+  .card.sports .card-tag{background:rgba(255,145,0,.12);color:var(--orange);border:1px solid rgba(255,145,0,.25)}
+  .card.video .card-tag{background:rgba(255,23,68,.12);color:var(--red);border:1px solid rgba(255,23,68,.25)}
+  .card.apps .card-tag{background:rgba(68,138,255,.12);color:var(--blue);border:1px solid rgba(68,138,255,.25)}
+  .card.polym .card-tag{background:rgba(179,136,255,.12);color:var(--purple);border:1px solid rgba(179,136,255,.25)}
+
+  .scanner-badge{position:absolute;top:16px;right:16px;padding:3px 10px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.3);letter-spacing:1px}
+
+  /* ── Footer ── */
+  .footer{text-align:center;padding:20px;font-size:11px;color:var(--dim);border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">PROJECT<span class="accent">HUB</span><span class="dot">.</span></div>
+    <div class="header-meta">Cloud Powered <span>|</span> 6 Projects <span>|</span> 2 Scanners</div>
+  </div>
+
+  <div class="hero">
+    <h1><strong>Your Projects</strong>, one dashboard.</h1>
+    <p>Click any card to open the project. Scanners run in the cloud — no local setup needed.</p>
+  </div>
+
+  <div class="grid">
+    <!-- 1. Stocks/Options Scanner -->
+    <a href="/scanner/stocks" class="card stocks">
+      <span class="scanner-badge">CLOUD SCANNER</span>
+      <span class="card-icon">📈</span>
+      <div class="card-title">Stocks / Options</div>
+      <div class="card-desc">A1 scanner — 150 stocks, DTE 0-14, MoveScore, 6 academic models. Real-time Finnhub data.</div>
+      <span class="card-tag">SCAN 150 STOCKS</span>
+    </a>
+
+    <!-- 2. TikTok Scanner -->
+    <a href="{{ projects.tiktok }}" class="card tiktok">
+      <span class="card-icon">🎵</span>
+      <div class="card-title">TikTok Scanner</div>
+      <div class="card-desc">Trending content analysis, hashtag tracking, and viral prediction engine.</div>
+      <span class="card-tag">OPEN PROJECT</span>
+    </a>
+
+    <!-- 3. Sports Odds -->
+    <a href="{{ projects.sports }}" class="card sports">
+      <span class="card-icon">🏆</span>
+      <div class="card-title">Sports (Odds)</div>
+      <div class="card-desc">Live odds comparison, value bet detection, and arbitrage finder across sportsbooks.</div>
+      <span class="card-tag">OPEN PROJECT</span>
+    </a>
+
+    <!-- 4. Video Creations -->
+    <a href="{{ projects.video }}" class="card video">
+      <span class="card-icon">🎬</span>
+      <div class="card-title">Video Creations</div>
+      <div class="card-desc">AI-assisted video production, editing tools, and content generation pipeline.</div>
+      <span class="card-tag">OPEN PROJECT</span>
+    </a>
+
+    <!-- 5. Apps -->
+    <a href="{{ projects.apps }}" class="card apps">
+      <span class="card-icon">📱</span>
+      <div class="card-title">Apps</div>
+      <div class="card-desc">Mobile and web application portfolio — tools, utilities, and experimental builds.</div>
+      <span class="card-tag">OPEN PROJECT</span>
+    </a>
+
+    <!-- 6. PolyM Scanner -->
+    <a href="/scanner/polym" class="card polym">
+      <span class="scanner-badge">CLOUD SCANNER</span>
+      <span class="card-icon">🔮</span>
+      <div class="card-title">PolyM</div>
+      <div class="card-desc">Prediction market scanner — edge detection, fair value estimation, and signal generation.</div>
+      <span class="card-tag">SCAN MARKETS</span>
+    </a>
+  </div>
+
+  <div class="footer">Project Hub v1.0 — Deployed on Railway — All scanners run server-side</div>
+</body>
+</html>
