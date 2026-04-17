@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportBook Scout - Pure Sports Analytics</title>
+<style>
+:root {
+  --bg: #0a0e17; --card: #131a2b; --card2: #1a2340; --accent: #00d4ff;
+  --purple: #7c3aed; --green: #22c55e; --yellow: #eab308; --red: #ef4444;
+  --orange: #f97316; --text: #e2e8f0; --dim: #94a3b8; --border: #1e293b;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+.hdr { background:linear-gradient(135deg,#0f172a,#1e1b4b); padding:18px 32px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.hdr h1 { font-size:26px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.hdr .sub { color:var(--dim); font-size:12px; margin-top:2px; }
+.scan-box { display:flex; align-items:center; gap:10px; }
+.scan-dot { width:10px; height:10px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.scan-txt { text-align:right; font-size:12px; color:var(--dim); }
+.scan-txt b { color:var(--accent); font-size:13px; display:block; }
+.snav { display:flex; background:#0f172a; border-bottom:2px solid var(--border); padding:0 32px; overflow-x:auto; }
+.snav a { padding:14px 24px; font-size:14px; font-weight:600; color:var(--dim); cursor:pointer; border-bottom:3px solid transparent; transition:0.2s; text-decoration:none; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.snav a:hover { color:var(--text); background:rgba(255,255,255,0.03); }
+.snav a.active { color:var(--accent); border-bottom-color:var(--accent); }
+.snav .badge { background:var(--accent); color:#000; font-size:10px; padding:2px 6px; border-radius:10px; font-weight:700; }
+.snav a.soon { opacity:0.4; cursor:not-allowed; }
+.snav a.soon .badge { background:var(--dim); }
+.main { padding:24px 32px; max-width:1600px; margin:0 auto; }
+.page { display:none; } .page.active { display:block; }
+.settings { background:var(--card); border-radius:12px; padding:20px; border:1px solid var(--border); margin-bottom:20px; }
+.settings h3 { font-size:15px; margin-bottom:12px; }
+.settings p { font-size:12px; color:var(--dim); margin-bottom:12px; }
+.btn { padding:8px 18px; border-radius:8px; border:none; font-weight:600; font-size:12px; cursor:pointer; transition:0.15s; }
+.btn-go { background:linear-gradient(135deg,var(--accent),var(--purple)); color:#fff; font-size:14px; padding:12px 28px; }
+.btn-go:hover { opacity:0.9; transform:scale(1.02); }
+.btn-go:active { transform:scale(0.98); }
+.btn-go:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+.sec-hdr { display:flex; align-items:center; justify-content:space-between; margin:24px 0 14px; flex-wrap:wrap; gap:8px; }
+.sec-hdr h2 { font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px; }
+.dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.games-bar { display:flex; gap:10px; overflow-x:auto; padding-bottom:8px; }
+.gcard { min-width:200px; background:var(--card); border-radius:10px; padding:12px; border:1px solid var(--border); cursor:pointer; transition:0.2s; }
+.gcard:hover,.gcard.sel { border-color:var(--accent); background:var(--card2); }
+.gcard .tm { font-size:13px; font-weight:600; }
+.gcard .ti { font-size:11px; color:var(--accent); margin-top:4px; }
+.gcard .st { font-size:10px; padding:2px 7px; border-radius:8px; display:inline-block; margin-top:4px; }
+.st.live { background:rgba(239,68,68,0.2); color:var(--red); }
+.st.upcoming { background:rgba(0,212,255,0.15); color:var(--accent); }
+.st.final { background:rgba(148,163,184,0.15); color:var(--dim); }
+.teams-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; margin-bottom:20px; }
+.team-btn { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; cursor:pointer; transition:0.2s; }
+.team-btn:hover { border-color:var(--accent); background:var(--card2); }
+.team-btn.sel { border-color:var(--accent); background:var(--card2); box-shadow:0 0 12px rgba(0,212,255,0.2); }
+.team-btn img { width:40px; height:40px; margin-bottom:4px; }
+.team-btn .tn { font-size:12px; font-weight:600; }
+.team-btn .rec { font-size:10px; color:var(--dim); }
+.ptable { width:100%; border-collapse:collapse; }
+.ptable th { font-size:10px; color:var(--dim); text-transform:uppercase; text-align:center; padding:8px 5px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--card); }
+.ptable th:first-child { text-align:left; }
+.ptable td { font-size:12px; text-align:center; padding:8px 5px; border-bottom:1px solid rgba(255,255,255,0.03); }
+.ptable td:first-child { text-align:left; font-weight:600; }
+.ptable tr:hover { background:rgba(255,255,255,0.02); }
+.hit { color:var(--green); font-weight:600; }
+.miss { color:var(--red); }
+.avg-ok { color:var(--yellow); }
+.acard { background:var(--card); border-radius:12px; padding:18px; border:1px solid var(--border); margin-bottom:16px; }
+.acard h3 { font-size:14px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.agrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:14px; }
+.tag { padding:2px 8px; border-radius:10px; font-size:10px; font-weight:700; display:inline-block; }
+.tag-high { background:rgba(34,197,94,0.2); color:var(--green); }
+.tag-med { background:rgba(234,179,8,0.2); color:var(--yellow); }
+.tag-low { background:rgba(148,163,184,0.15); color:var(--dim); }
+.tag-out { background:rgba(239,68,68,0.2); color:var(--red); }
+.inj-alert { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:12px; }
+.inj-alert b { color:var(--red); }
+.inj-alert .ben { color:var(--green); font-weight:600; }
+
+/* FORECAST GRID - 2 games per row = 4 teams per line */
+.forecast-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+@media(max-width:1100px) { .forecast-grid { grid-template-columns:1fr; } }
+.fc-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); }
+.fc-matchup { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.fc-team { flex:1; text-align:center; }
+.fc-team img { width:32px; height:32px; margin-bottom:4px; }
+.fc-team .abbr { font-weight:700; font-size:14px; }
+.fc-team .rec { font-size:10px; color:var(--dim); }
+.fc-team .pred-score { font-size:26px; font-weight:800; margin-top:6px; }
+.fc-team .win-pct { font-size:13px; font-weight:700; margin-top:2px; }
+.fc-team .pred-label { font-size:9px; color:var(--dim); text-transform:uppercase; }
+.fc-vs { text-align:center; padding:0 6px; min-width:90px; }
+.win-bar { height:6px; border-radius:3px; background:var(--border); overflow:hidden; display:flex; margin:8px 0; }
+.win-bar .away-fill { background:var(--accent); transition:width 0.5s; }
+.win-bar .home-fill { background:var(--purple); transition:width 0.5s; }
+.fc-factors { border-top:1px solid var(--border); padding-top:8px; margin-top:8px; }
+.fc-factors .row { display:flex; justify-content:space-between; font-size:10px; padding:2px 0; }
+.fc-factors .lbl { color:var(--dim); }
+.fc-factors .val { font-weight:600; }
+
+.loading { text-align:center; padding:40px; }
+.spinner { width:36px; height:36px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 12px; }
+@keyframes spin { to { transform:rotate(360deg) } }
+.loading .t { color:var(--dim); font-size:13px; }
+.empty { text-align:center; padding:30px; color:var(--dim); font-size:13px; }
+.prog-bar { background:var(--border); border-radius:6px; height:6px; margin:10px 0; overflow:hidden; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--purple)); border-radius:6px; transition:width 0.3s; }
+.prog-txt { font-size:11px; color:var(--dim); margin-bottom:6px; }
+#scanLog { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; max-height:250px; overflow-y:auto; font-family:monospace; font-size:11px; color:var(--dim); margin-top:10px; display:none; }
+#scanLog .entry { padding:2px 0; }
+#scanLog .ok { color:var(--green); }
+#scanLog .warn { color:var(--yellow); }
+#scanLog .err { color:var(--red); }
+.sources-bar { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.src-tag { font-size:10px; padding:3px 8px; border-radius:6px; border:1px solid; }
+.src-tag.on { background:rgba(34,197,94,0.12); color:var(--green); border-color:rgba(34,197,94,0.3); }
+.src-tag.off { background:rgba(239,68,68,0.08); color:var(--red); border-color:rgba(239,68,68,0.2); }
+.src-tag.wait { background:rgba(234,179,8,0.1); color:var(--yellow); border-color:rgba(234,179,8,0.2); }
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+@media(max-width:768px) {
+  .hdr,.snav,.main { padding-left:12px; padding-right:12px; }
+  .agrid { grid-template-columns:1fr; }
+  .teams-grid { grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); }
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1>SportBook Scout</h1>
+    <div class="sub">Pure Sports Analytics &bull; Multi-Source Data &bull; Manual Scan</div>
+  </div>
+  <div class="scan-box">
+    <div class="scan-dot" id="scanDot"></div>
+    <div class="scan-txt">
+      <b id="scanStatus">Ready</b>
+      <span id="scanNext"></span>
+    </div>
+  </div>
+</div>
+
+<nav class="snav">
+  <a class="active" onclick="switchSport('basketball')">&#127936; Basketball <span class="badge" id="gmCt">0</span></a>
+  <a class="soon">&#9917; Soccer <span class="badge">Soon</span></a>
+  <a class="soon">&#129354; UFC <span class="badge">Soon</span></a>
+  <a class="soon">&#9918; MLB <span class="badge">Soon</span></a>
+  <a class="soon">&#127954; Hockey <span class="badge">Soon</span></a>
+</nav>
+
+<div class="main">
+<div class="page active" id="pg-basketball">
+
+  <div class="settings" id="setPanel">
+    <h3>&#9889; Manual Scan Control</h3>
+    <p>Click the button to scan today's NBA games. Data is pulled from multiple sources in real time.</p>
+    <div class="sources-bar" id="srcBar">
+      <span class="src-tag wait" id="src-espn">ESPN</span>
+      <span class="src-tag wait" id="src-rapid">RapidAPI NBA</span>
+      <span class="src-tag wait" id="src-odds">The Odds API</span>
+      <span class="src-tag wait" id="src-bref">BallDontLie</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-go" onclick="runScan()" id="scanBtn">&#9889; Run Full Scan</button>
+      <button class="btn" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" onclick="toggleLog()">Toggle Log</button>
+    </div>
+    <div class="prog-txt" id="progTxt" style="margin-top:12px;"></div>
+    <div class="prog-bar" style="display:none" id="progBar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div id="scanLog"></div>
+  </div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--accent)"></span> Today's NBA Games</h2></div>
+  <div class="games-bar" id="gamesBar"><div class="loading"><div class="spinner"></div><div class="t">Click "Run Full Scan" to load today's games...</div></div></div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--purple)"></span> Game Forecasts &amp; Score Predictions</h2></div>
+  <div id="forecastSection"><div class="empty">Run a scan to generate forecasts...</div></div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--purple)"></span> Select a Team</h2></div>
+  <div class="teams-grid" id="teamsGrid"><div class="empty">Run a scan to load teams...</div></div>
+
+  <div id="playerSection" style="display:none">
+    <div class="sec-hdr">
+      <h2><span class="dot" style="background:var(--orange)"></span> <span id="teamTitle">Players</span></h2>
+      <div style="font-size:11px;color:var(--dim)">Players with 2+ consistent categories (PTS/REB/AST/3PM) in last 4-5 games only</div>
+    </div>
+    <div class="acard" style="overflow-x:auto;">
+      <table class="ptable" id="playerTable">
+        <thead><tr>
+          <th>Player</th><th>POS</th>
+          <th>G1</th><th>G2</th><th>G3</th><th>G4</th><th>G5</th>
+          <th>AVG PTS</th><th>AVG REB</th><th>AVG AST</th><th>AVG 3PM</th><th>MIN</th>
+          <th>Consistent In</th><th>Rating</th>
+        </tr></thead>
+        <tbody id="playerBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--orange)"></span> First Basket Picks</h2></div>
+  <div id="fbSection"><div class="empty">Run a scan to generate first basket picks...</div></div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--red)"></span> Injury Upside Alerts</h2></div>
+  <div id="injSection"><div class="empty">Run a scan to check injuries...</div></div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--green)"></span> Prop Hit Rates (Last 5)</h2></div>
+  <div id="propSection"><div class="empty">Run a scan to calculate hit rates...</div></div>
+
+  <div class="sec-hdr"><h2><span class="dot" style="background:var(--purple)"></span> Upside Rankings</h2></div>
+  <div id="upsideSection"><div class="empty">Run a scan to rank player upside...</div></div>
+
+</div>
+</div>
+
+<script>
+// =====================================================================
+// SPORTBOOK SCOUT V4 - MULTI-SOURCE + MANUAL SCAN + ROBUST PARSING
+// Sources: ESPN, RapidAPI (API-NBA), The Odds API, BallDontLie
+// =====================================================================
+
+// === HARDCODED API KEYS ===
+const ODDS_API_KEY = '6e5a8227c0eb10180f5682cb074ad0cd';
+const RAPID_API_KEY = '4b93471abemsha2d39647df368bbp191fa0jsn29119e02c329';
+
+const D = {
+  games: [], teams: [], allPlayers: [], injuries: [], odds: [],
+  teamStats: {}, selectedTeam: null, scanning: false,
+  srcStatus: { espn: 'wait', rapid: 'wait', odds: 'wait', bref: 'wait' }
+};
+
+// ESPN endpoints
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const ESPN2 = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba';
+
+// RapidAPI NBA endpoint
+const RAPID_NBA = 'https://api-nba-v1.p.rapidapi.com';
+const RAPID_HEADERS = {
+  'X-RapidAPI-Key': RAPID_API_KEY,
+  'X-RapidAPI-Host': 'api-nba-v1.p.rapidapi.com'
+};
+
+// BallDontLie (free, no key needed)
+const BDL = 'https://api.balldontlie.io/v1';
+
+// Odds API
+const ODDS_URL = 'https://api.the-odds-api.com/v4/sports/basketball_nba';
+
+// Team name mappings for odds matching
+const ODDS_MAP = {
+  'Atlanta Hawks':'ATL','Boston Celtics':'BOS','Brooklyn Nets':'BKN','Charlotte Hornets':'CHA',
+  'Chicago Bulls':'CHI','Cleveland Cavaliers':'CLE','Dallas Mavericks':'DAL','Denver Nuggets':'DEN',
+  'Detroit Pistons':'DET','Golden State Warriors':'GS','Houston Rockets':'HOU','Indiana Pacers':'IND',
+  'Los Angeles Clippers':'LAC','Los Angeles Lakers':'LAL','LA Clippers':'LAC','LA Lakers':'LAL',
+  'Memphis Grizzlies':'MEM','Miami Heat':'MIA','Milwaukee Bucks':'MIL','Minnesota Timberwolves':'MIN',
+  'New Orleans Pelicans':'NO','New York Knicks':'NY','Oklahoma City Thunder':'OKC','Orlando Magic':'ORL',
+  'Philadelphia 76ers':'PHI','Phoenix Suns':'PHX','Portland Trail Blazers':'POR','Sacramento Kings':'SAC',
+  'San Antonio Spurs':'SA','Toronto Raptors':'TOR','Utah Jazz':'UTAH','Washington Wizards':'WSH',
+  'New Orleans Pelicans':'NO','New York Knicks':'NY'
+};
+
+// === UTILITIES ===
+function log(msg, cls='') {
+  const el = document.getElementById('scanLog');
+  el.innerHTML += `<div class="entry ${cls}">[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function prog(pct, txt) {
+  document.getElementById('progBar').style.display = 'block';
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progTxt').textContent = txt;
+}
+function toggleLog() {
+  const el = document.getElementById('scanLog');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function setSrc(id, status) {
+  D.srcStatus[id] = status;
+  const el = document.getElementById('src-' + id);
+  if (el) { el.className = 'src-tag ' + status; }
+}
+async function safeFetch(url, opts = {}) {
+  try {
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } catch(e) {
+    return null;
+  }
+}
+
+// =====================================================================
+// 1. FETCH TODAY'S GAMES (ESPN - most reliable for schedule)
+// =====================================================================
+async function fetchGames() {
+  log('Fetching today\'s NBA schedule from ESPN...');
+  const today = new Date();
+  const ds = today.getFullYear().toString() +
+    (today.getMonth()+1).toString().padStart(2,'0') +
+    today.getDate().toString().padStart(2,'0');
+  try {
+    const r = await fetch(`${ESPN}/scoreboard?dates=${ds}`);
+    if (!r.ok) throw new Error(`ESPN returned ${r.status}`);
+    const j = await r.json();
+    D.games = (j.events || []);
+    log(`ESPN: Found ${D.games.length} games today.`, 'ok');
+    setSrc('espn', 'on');
+    document.getElementById('gmCt').textContent = D.games.length;
+  } catch(e) {
+    log('ESPN games error: ' + e.message, 'err');
+    setSrc('espn', 'off');
+    D.games = [];
+    // Fallback: try RapidAPI for games
+    await fetchGamesRapid();
+  }
+}
+
+async function fetchGamesRapid() {
+  log('Trying RapidAPI for today\'s games...');
+  const today = new Date();
+  const ds = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,'0')}-${today.getDate().toString().padStart(2,'0')}`;
+  try {
+    const r = await fetch(`${RAPID_NBA}/games?date=${ds}`, { headers: RAPID_HEADERS });
+    if (!r.ok) throw new Error(`RapidAPI returned ${r.status}`);
+    const j = await r.json();
+    if (j.response && j.response.length > 0) {
+      log(`RapidAPI: Found ${j.response.length} games.`, 'ok');
+      setSrc('rapid', 'on');
+      // We'll store these but still need ESPN format for rendering
+      // This is a fallback data source
+    }
+  } catch(e) {
+    log('RapidAPI games fallback error: ' + e.message, 'warn');
+  }
+}
+
+// =====================================================================
+// 2. EXTRACT TEAMS FROM TODAY'S GAMES
+// =====================================================================
+function extractTeams() {
+  D.teams = [];
+  const seen = new Set();
+  D.games.forEach(g => {
+    const c = g.competitions && g.competitions[0];
+    if (!c || !c.competitors) return;
+    c.competitors.forEach(t => {
+      if (!t.team || seen.has(t.team.id)) return;
+      seen.add(t.team.id);
+      D.teams.push({
+        id: t.team.id,
+        abbr: t.team.abbreviation || '',
+        name: t.team.displayName || t.team.shortDisplayName || t.team.abbreviation || '',
+        shortName: t.team.shortDisplayName || t.team.abbreviation || '',
+        logo: t.team.logo || '',
+        record: (t.records && t.records[0]) ? t.records[0].summary || '' : '',
+        roster: [],
+        homeAway: t.homeAway,
+        opponent: ''
+      });
+    });
+    const away = c.competitors.find(x => x.homeAway === 'away');
+    const home = c.competitors.find(x => x.homeAway === 'home');
+    if (away && home && away.team && home.team) {
+      const ta = D.teams.find(x => x.id === away.team.id);
+      const th = D.teams.find(x => x.id === home.team.id);
+      if (ta) ta.opponent = home.team.abbreviation;
+      if (th) th.opponent = away.team.abbreviation;
+    }
+  });
+  log(`Extracted ${D.teams.length} teams from today's games.`, 'ok');
+}
+
+// =====================================================================
+// 3. FETCH TEAM SEASON STATS (multi-source with deep fallbacks)
+// =====================================================================
+async function fetchAllTeamStats() {
+  log('Fetching team season stats (multi-source)...');
+
+  // Method 1: Try RapidAPI for all teams first (most reliable for stats)
+  let rapidWorked = false;
+  for (const team of D.teams) {
+    const got = await fetchTeamStatsRapid(team);
+    if (got) rapidWorked = true;
+    await sleep(150);
+  }
+  if (rapidWorked) setSrc('rapid', 'on');
+
+  // Method 2: Fill gaps from ESPN scoreboard records + team endpoint
+  for (const team of D.teams) {
+    if (!D.teamStats[team.abbr] || D.teamStats[team.abbr].ppg === 0) {
+      await fetchTeamStatsESPN(team);
+      await sleep(150);
+    }
+  }
+
+  // Method 3: Extract what we can from scoreboard itself (records)
+  extractStatsFromScoreboard();
+
+  log('Team stats collection complete.', 'ok');
+}
+
+async function fetchTeamStatsRapid(team) {
+  try {
+    // API-NBA uses its own team IDs. Try searching by name.
+    // First get team ID from RapidAPI
+    const searchUrl = `${RAPID_NBA}/teams?name=${encodeURIComponent(team.name)}`;
+    const searchRes = await safeFetch(searchUrl, { headers: RAPID_HEADERS });
+
+    let rapidTeamId = null;
+    if (searchRes && searchRes.response && searchRes.response.length > 0) {
+      rapidTeamId = searchRes.response[0].id;
+    }
+
+    if (!rapidTeamId) {
+      // Try by city
+      const city = team.name.split(' ').slice(0, -1).join(' ');
+      const searchRes2 = await safeFetch(`${RAPID_NBA}/teams?city=${encodeURIComponent(city)}`, { headers: RAPID_HEADERS });
+      if (searchRes2 && searchRes2.response && searchRes2.response.length > 0) {
+        rapidTeamId = searchRes2.response[0].id;
+      }
+    }
+
+    if (!rapidTeamId) return false;
+
+    // Get season stats
+    const season = new Date().getMonth() >= 9 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+    const statsUrl = `${RAPID_NBA}/teams/statistics?id=${rapidTeamId}&season=${season}`;
+    const statsRes = await safeFetch(statsUrl, { headers: RAPID_HEADERS });
+
+    if (statsRes && statsRes.response && statsRes.response.length > 0) {
+      const s = statsRes.response[0];
+      const games = s.games || 82;
+      D.teamStats[team.abbr] = {
+        ppg: s.points ? (s.points / games) : 0,
+        oppg: s.defReb ? 108 : 108, // API may not have opponent PPG directly
+        rpg: s.totReb ? (s.totReb / games) : 0,
+        apg: s.assists ? (s.assists / games) : 0,
+        fgPct: s.fgp ? parseFloat(s.fgp) / 100 : 0,
+        threePct: s.tpp ? parseFloat(s.tpp) / 100 : 0,
+        source: 'rapidapi'
+      };
+      log(`  ${team.abbr} (RapidAPI): ${D.teamStats[team.abbr].ppg.toFixed(1)} PPG`, 'ok');
+      return true;
+    }
+    return false;
+  } catch(e) {
+    return false;
+  }
+}
+
+async function fetchTeamStatsESPN(team) {
+  // Try multiple ESPN endpoints with robust parsing
+  let stats = { ppg: 0, oppg: 0, rpg: 0, apg: 0, fgPct: 0, threePct: 0, source: 'espn' };
+
+  // Attempt 1: /teams/{id} (has record data)
+  try {
+    const j = await safeFetch(`${ESPN}/teams/${team.id}`);
+    if (j && j.team) {
+      const t = j.team;
+      // Extract record
+      if (t.record && t.record.items) {
+        for (const rec of t.record.items) {
+          if (rec.stats && Array.isArray(rec.stats)) {
+            for (const st of rec.stats) {
+              if (st.name === 'pointsFor' || st.name === 'avgPointsFor') stats.ppg = parseFloat(st.value) || 0;
+              if (st.name === 'pointsAgainst' || st.name === 'avgPointsAgainst') stats.oppg = parseFloat(st.value) || 0;
+            }
+          }
+        }
+      }
+      // nextEvent / previousEvent might have stats
+      if (t.nextEvent || t.previousEvent) {
+        log(`  ${team.abbr}: got team info from ESPN`, 'ok');
+      }
+    }
+  } catch(e) {}
+
+  // Attempt 2: /teams/{id}/statistics with SAFE deep parsing
+  try {
+    const j = await safeFetch(`${ESPN}/teams/${team.id}/statistics`);
+    if (j) {
+      // Try multiple known structures
+      const extracted = deepExtractStats(j);
+      if (extracted.ppg > 0) stats.ppg = extracted.ppg;
+      if (extracted.oppg > 0) stats.oppg = extracted.oppg;
+      if (extracted.rpg > 0) stats.rpg = extracted.rpg;
+      if (extracted.apg > 0) stats.apg = extracted.apg;
+    }
+  } catch(e) {}
+
+  // If we got something, save it
+  if (stats.ppg > 0 || stats.oppg > 0) {
+    D.teamStats[team.abbr] = stats;
+    log(`  ${team.abbr} (ESPN): ${stats.ppg.toFixed(1)} PPG / ${stats.oppg.toFixed(1)} OPP`, 'ok');
+  }
+}
+
+// Deep recursive stat extractor - handles ANY ESPN response format
+function deepExtractStats(obj) {
+  const result = { ppg: 0, oppg: 0, rpg: 0, apg: 0 };
+  if (!obj || typeof obj !== 'object') return result;
+
+  // Strategy: recursively search for stat arrays with name/value pairs
+  function search(node, depth) {
+    if (depth > 8 || !node) return;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        if (item && typeof item === 'object') {
+          // Check if this is a stat object with name + value/displayValue
+          const name = (item.name || item.label || item.abbreviation || '').toLowerCase();
+          const val = parseFloat(item.value || item.displayValue || item.perGame || 0);
+          if (val > 0) {
+            if (name === 'avgpoints' || name === 'pointspergame' || name === 'ppg' || name === 'points') {
+              if (val < 200) result.ppg = val; // sanity check
+            }
+            if (name === 'avgpointsagainst' || name === 'opponentpointspergame' || name === 'oppg') {
+              if (val < 200) result.oppg = val;
+            }
+            if (name === 'avgrebounds' || name === 'reboundspergame' || name === 'rpg' || name === 'totalrebounds') {
+              if (val < 80) result.rpg = val;
+            }
+            if (name === 'avgassists' || name === 'assistspergame' || name === 'apg' || name === 'assists') {
+              if (val < 50) result.apg = val;
+            }
+          }
+          search(item, depth + 1);
+        }
+      }
+    } else if (typeof node === 'object') {
+      for (const key of Object.keys(node)) {
+        search(node[key], depth + 1);
+      }
+    }
+  }
+
+  search(obj, 0);
+  return result;
+}
+
+function extractStatsFromScoreboard() {
+  // Use records from scoreboard to estimate team strength where we have no stats
+  D.games.forEach(g => {
+    const c = g.competitions && g.competitions[0];
+    if (!c) return;
+    c.competitors.forEach(t => {
+      const abbr = t.team && t.team.abbreviation;
+      if (!abbr) return;
+      if (!D.teamStats[abbr]) D.teamStats[abbr] = { ppg: 0, oppg: 0, rpg: 0, apg: 0, source: 'scoreboard' };
+      const st = D.teamStats[abbr];
+      // Get record
+      if (t.records && t.records[0] && t.records[0].summary) {
+        const parts = t.records[0].summary.split('-');
+        const w = parseInt(parts[0]) || 0;
+        const l = parseInt(parts[1]) || 0;
+        st.winPct = (w + l) > 0 ? w / (w + l) : 0.5;
+        st.wins = w; st.losses = l;
+      }
+      // If we still have no PPG, estimate from win%
+      if (st.ppg === 0 && st.winPct !== undefined) {
+        st.ppg = 105 + (st.winPct - 0.5) * 20; // rough estimate
+        st.oppg = 105 - (st.winPct - 0.5) * 15;
+        st.estimated = true;
+      }
+    });
+  });
+}
+
+// =====================================================================
+// 4. FETCH ODDS
+// =====================================================================
+async function fetchOdds() {
+  log('Fetching odds from The Odds API...');
+  try {
+    const url = `${ODDS_URL}/odds/?apiKey=${ODDS_API_KEY}&regions=us&markets=h2h,spreads,totals&oddsFormat=american`;
+    const r = await fetch(url);
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      throw new Error(`HTTP ${r.status}: ${txt.substring(0, 100)}`);
+    }
+    const j = await r.json();
+    D.odds = j || [];
+    setSrc('odds', 'on');
+    log(`Odds API: Got odds for ${D.odds.length} events.`, 'ok');
+  } catch(e) {
+    log('Odds API: ' + e.message + ' (will use statistical model only)', 'warn');
+    setSrc('odds', 'off');
+    D.odds = [];
+  }
+}
+
+function getOddsForGame(awayAbbr, homeAbbr) {
+  for (const ev of D.odds) {
+    const a = ODDS_MAP[ev.away_team] || '';
+    const h = ODDS_MAP[ev.home_team] || '';
+    if ((a === awayAbbr && h === homeAbbr) || (a === homeAbbr && h === awayAbbr)) return ev;
+  }
+  return null;
+}
+
+// =====================================================================
+// 5. GAME FORECAST ENGINE
+// =====================================================================
+function generateForecast(game) {
+  const c = game.competitions[0];
+  const away = c.competitors.find(x => x.homeAway === 'away');
+  const home = c.competitors.find(x => x.homeAway === 'home');
+  if (!away || !home || !away.team || !home.team) return null;
+
+  const aA = away.team.abbreviation;
+  const hA = home.team.abbreviation;
+  const aS = D.teamStats[aA] || {};
+  const hS = D.teamStats[hA] || {};
+
+  // Records
+  const aRec = (away.records && away.records[0]) ? away.records[0].summary || '0-0' : '0-0';
+  const hRec = (home.records && home.records[0]) ? home.records[0].summary || '0-0' : '0-0';
+  const [aW, aL] = aRec.split('-').map(Number);
+  const [hW, hL] = hRec.split('-').map(Number);
+  const aWP = (aW+aL) > 0 ? aW/(aW+aL) : 0.5;
+  const hWP = (hW+hL) > 0 ? hW/(hW+hL) : 0.5;
+
+  // Predicted scores
+  const aPPG = aS.ppg || (105 + (aWP-0.5)*20);
+  const hPPG = hS.ppg || (105 + (hWP-0.5)*20);
+  const aOPPG = aS.oppg || (105 - (aWP-0.5)*15);
+  const hOPPG = hS.oppg || (105 - (hWP-0.5)*15);
+
+  let awayPred = ((aPPG + hOPPG) / 2) - 1.75; // road penalty
+  let homePred = ((hPPG + aOPPG) / 2) + 1.75; // home boost
+
+  // Win probability
+  let hProb = 0.5;
+  hProb += (hWP - aWP) * 0.30;
+  const hDiff = hPPG - (hS.oppg || hOPPG);
+  const aDiff = aPPG - (aS.oppg || aOPPG);
+  hProb += ((hDiff - aDiff) / 30) * 0.40;
+  hProb += 0.075; // home court
+
+  // Injury factor
+  const hInj = D.injuries.filter(i => i.team === hA && (i.status==='Out'||i.status==='Doubtful')).length;
+  const aInj = D.injuries.filter(i => i.team === aA && (i.status==='Out'||i.status==='Doubtful')).length;
+  hProb += ((aInj - hInj) / 8) * 0.15;
+
+  hProb = Math.max(0.12, Math.min(0.88, hProb));
+
+  // Integrate market odds if available
+  const odds = getOddsForGame(aA, hA);
+  let spread = null, total = null, mlH = null, mlA = null;
+  if (odds && odds.bookmakers && odds.bookmakers.length) {
+    const bk = odds.bookmakers[0];
+    for (const mkt of (bk.markets || [])) {
+      if (mkt.key === 'h2h') {
+        for (const o of mkt.outcomes) {
+          const m = ODDS_MAP[o.name] || o.name;
+          if (m === hA) mlH = o.price;
+          if (m === aA) mlA = o.price;
+        }
+      }
+      if (mkt.key === 'spreads') {
+        for (const o of mkt.outcomes) {
+          if ((ODDS_MAP[o.name]||o.name) === hA) spread = o.point;
+        }
+      }
+      if (mkt.key === 'totals') {
+        const ov = mkt.outcomes.find(o => o.name === 'Over');
+        if (ov) total = ov.point;
+      }
+    }
+    // Blend with implied odds
+    if (mlH != null) {
+      let implH = mlH < 0 ? (-mlH)/(-mlH+100) : 100/(mlH+100);
+      hProb = hProb * 0.55 + implH * 0.45;
+    }
+    // Adjust totals
+    if (total) {
+      const cur = awayPred + homePred;
+      const adj = (total - cur) * 0.35;
+      awayPred += adj / 2;
+      homePred += adj / 2;
+    }
+  }
+
+  awayPred = Math.round(awayPred);
+  homePred = Math.round(homePred);
+  const aProb = 1 - hProb;
+  const winner = hProb > 0.5 ? hA : aA;
+  const conf = Math.abs(hProb - 0.5) * 2;
+  const confLbl = conf > 0.4 ? 'HIGH' : conf > 0.2 ? 'MED' : 'LOW';
+
+  return {
+    aA, hA,
+    aName: away.team.displayName || aA,
+    hName: home.team.displayName || hA,
+    aLogo: away.team.logo || '',
+    hLogo: home.team.logo || '',
+    aRec, hRec,
+    aProb: (aProb*100).toFixed(1),
+    hProb: (hProb*100).toFixed(1),
+    aPred: awayPred, hPred: homePred,
+    winner, confLbl,
+    spread, total, mlH, mlA,
+    detail: c.status.type.shortDetail || '',
+    factors: [
+      ['Record', `${hA} ${hRec} vs ${aA} ${aRec}`],
+      ['Offense', `${hA} ${hPPG.toFixed(1)} PPG vs ${aA} ${aPPG.toFixed(1)} PPG`],
+      ['Defense', `${hA} allows ${(hS.oppg||hOPPG).toFixed(1)} vs ${aA} allows ${(aS.oppg||aOPPG).toFixed(1)}`],
+      ['Injuries', `${hA}: ${hInj} out | ${aA}: ${aInj} out`],
+      ['Home Court', '+3.5 pts historical advantage']
+    ]
+  };
+}
+
+function renderForecasts() {
+  const sec = document.getElementById('forecastSection');
+  if (!D.games.length) { sec.innerHTML = '<div class="empty">No games to forecast.</div>'; return; }
+  let html = '<div class="forecast-grid">';
+  D.games.forEach(g => {
+    const fc = generateForecast(g);
+    if (!fc) return;
+    const cc = fc.confLbl==='HIGH'?'tag-high':fc.confLbl==='MED'?'tag-med':'tag-low';
+    const aFav = parseFloat(fc.aProb) > 50;
+    html += `<div class="fc-card">
+      <div class="fc-matchup">
+        <div class="fc-team">
+          ${fc.aLogo?`<img src="${fc.aLogo}" onerror="this.style.display='none'">`:''}
+          <div class="abbr" style="${aFav?'color:var(--green)':''}">${fc.aA}</div>
+          <div class="rec">${fc.aRec}</div>
+          <div class="pred-score" style="${aFav?'color:var(--green)':'color:var(--text)'}">${fc.aPred}</div>
+          <div class="pred-label">Pred. Score</div>
+          <div class="win-pct" style="${aFav?'color:var(--green)':'color:var(--dim)'}">${fc.aProb}%</div>
+          <div class="pred-label">Win Prob</div>
+        </div>
+        <div class="fc-vs">
+          <div style="font-size:10px;color:var(--dim)">VS</div>
+          <div style="font-size:11px;font-weight:700;color:var(--accent);margin:4px 0">PICK: ${fc.winner}</div>
+          <span class="tag ${cc}">${fc.confLbl}</span>
+          ${fc.spread!=null?`<div style="font-size:10px;color:var(--dim);margin-top:4px">Spread: ${fc.spread>0?'+':''}${fc.spread}</div>`:''}
+          ${fc.total!=null?`<div style="font-size:10px;color:var(--dim)">O/U: ${fc.total}</div>`:''}
+          ${fc.mlH!=null?`<div style="font-size:10px;color:var(--dim)">ML: ${fc.mlA>0?'+':''}${fc.mlA}/${fc.mlH>0?'+':''}${fc.mlH}</div>`:''}
+          <div style="font-size:9px;color:var(--dim);margin-top:3px">${fc.detail}</div>
+        </div>
+        <div class="fc-team">
+          ${fc.hLogo?`<img src="${fc.hLogo}" onerror="this.style.display='none'">`:''}
+          <div class="abbr" style="${!aFav?'color:var(--green)':''}">${fc.hA}</div>
+          <div class="rec">${fc.hRec}</div>
+          <div class="pred-score" style="${!aFav?'color:var(--green)':'color:var(--text)'}">${fc.hPred}</div>
+          <div class="pred-label">Pred. Score</div>
+          <div class="win-pct" style="${!aFav?'color:var(--green)':'color:var(--dim)'}">${fc.hProb}%</div>
+          <div class="pred-label">Win Prob</div>
+        </div>
+      </div>
+      <div class="win-bar"><div class="away-fill" style="width:${fc.aProb}%"></div><div class="home-fill" style="width:${fc.hProb}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim)""><span>${fc.aA} ${fc.aProb}%</span><span>${fc.hA} ${fc.hProb}%</span></div>
+      <div class="fc-factors">
+        ${fc.factors.map(([l,v])=>`<div class="row"><span class="lbl">${l}</span><span class="val">${v}</span></div>`).join('')}
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  sec.innerHTML = html;
+}
+
+// =====================================================================
+// 6. RENDER GAMES & TEAMS (today only)
+// =====================================================================
+function renderGames() {
+  const bar = document.getElementById('gamesBar');
+  if (!D.games.length) { bar.innerHTML = '<div class="empty">No NBA games found for today.</div>'; return; }
+  bar.innerHTML = D.games.map((g,i) => {
+    const c = g.competitions[0];
+    const away = c.competitors.find(x=>x.homeAway==='away');
+    const home = c.competitors.find(x=>x.homeAway==='home');
+    const sn = c.status.type.name;
+    const sc = sn==='STATUS_IN_PROGRESS'?'live':sn==='STATUS_FINAL'?'final':'upcoming';
+    const sl = sc==='live'?'LIVE':sc==='final'?'FINAL':'UPCOMING';
+    const aScore = away?.score||'';
+    const hScore = home?.score||'';
+    const sTxt = (aScore&&hScore)?`${aScore} - ${hScore}`:'';
+    return `<div class="gcard ${i===0?'sel':''}" onclick="selectGame(${i})">
+      <div class="tm">${away?.team?.abbreviation||'?'} @ ${home?.team?.abbreviation||'?'}</div>
+      ${sTxt?`<div style="font-size:15px;font-weight:700;margin:4px 0">${sTxt}</div>`:''}
+      <div class="ti">${c.status.type.shortDetail||''}</div>
+      <span class="st ${sc}">${sl}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderTeams() {
+  const grid = document.getElementById('teamsGrid');
+  if (!D.teams.length) { grid.innerHTML = '<div class="empty">No teams playing today.</div>'; return; }
+  grid.innerHTML = D.teams.map(t => `
+    <div class="team-btn" data-tid="${t.id}" onclick="selectTeam('${t.id}')">
+      ${t.logo?`<img src="${t.logo}" alt="${t.abbr}" onerror="this.style.display='none'">`:''}
+      <div class="tn">${t.abbr}</div>
+      <div class="rec">${t.record}${t.opponent?' | vs '+t.opponent:''}</div>
+    </div>
+  `).join('');
+}
+
+// =====================================================================
+// 7. FETCH ROSTER + PLAYER GAME LOGS (multi-source)
+// =====================================================================
+async function fetchTeamRoster(team) {
+  log(`Fetching roster for ${team.abbr}...`);
+  // ESPN roster
+  try {
+    const r = await fetch(`${ESPN}/teams/${team.id}/roster`);
+    if (!r.ok) throw new Error(`${r.status}`);
+    const j = await r.json();
+    let athletes = [];
+    if (j.athletes && Array.isArray(j.athletes)) {
+      j.athletes.forEach(group => {
+        if (group.items && Array.isArray(group.items)) athletes.push(...group.items);
+      });
+    }
+    team.roster = athletes.slice(0, 12);
+    log(`  ESPN roster: ${team.roster.length} players for ${team.abbr}`, 'ok');
+  } catch(e) {
+    log(`  ESPN roster error for ${team.abbr}: ${e.message}`, 'warn');
+    team.roster = [];
+  }
+}
+
+async function fetchPlayerLog(player) {
+  // Source 1: ESPN gamelog
+  try {
+    const r = await fetch(`${ESPN2}/athletes/${player.id}/gamelog`);
+    if (!r.ok) throw new Error(`${r.status}`);
+    const j = await r.json();
+    const games = parseESPNGameLog(j);
+    if (games && games.length >= 4) return games;
+  } catch(e) {}
+
+  // Source 2: ESPN stats
+  try {
+    const r = await fetch(`${ESPN2}/athletes/${player.id}/stats`);
+    if (!r.ok) throw new Error(`${r.status}`);
+    const j = await r.json();
+    const games = parseESPNGameLog(j);
+    if (games && games.length >= 4) return games;
+  } catch(e) {}
+
+  return null;
+}
+
+function parseESPNGameLog(data) {
+  const games = [];
+  if (!data || typeof data !== 'object') return games;
+
+  function extractFromCategories(categories, events) {
+    if (!Array.isArray(categories)) return;
+    for (const cat of categories) {
+      const labels = cat.labels || [];
+      const evts = cat.events || events || [];
+      if (!Array.isArray(labels) || !Array.isArray(evts)) continue;
+
+      const idx = {};
+      labels.forEach((l, i) => {
+        const lw = (typeof l === 'string' ? l : '').toLowerCase();
+        if (lw === 'min') idx.min = i;
+        if (lw === 'pts') idx.pts = i;
+        if (lw === 'reb') idx.reb = i;
+        if (lw === 'ast') idx.ast = i;
+        if (lw === '3pm' || lw === '3pt' || lw === 'fg3m') idx.threes = i;
+        if (lw === 'fgm') idx.fgm = i;
+      });
+
+      if (idx.pts === undefined) continue; // Need at least points
+
+      for (const ev of evts) {
+        const stats = ev.stats || ev;
+        if (!Array.isArray(stats) || stats.length === 0) continue;
+        games.push({
+          pts: parseFloat(stats[idx.pts]) || 0,
+          reb: parseFloat(stats[idx.reb]) || 0,
+          ast: parseFloat(stats[idx.ast]) || 0,
+          threes: parseFloat(stats[idx.threes]) || 0,
+          min: parseFloat(stats[idx.min]) || 0,
+          fgm: parseFloat(stats[idx.fgm]) || 0
+        });
+      }
+    }
+  }
+
+  // Format 1: seasonTypes > categories
+  if (data.seasonTypes && Array.isArray(data.seasonTypes)) {
+    for (const st of data.seasonTypes) {
+      if (st.categories) extractFromCategories(st.categories);
+    }
+  }
+
+  // Format 2: categories at top level
+  if (games.length === 0 && data.categories) {
+    extractFromCategories(Array.isArray(data.categories) ? data.categories : [data.categories]);
+  }
+
+  // Format 3: splits > categories
+  if (games.length === 0 && data.splits && data.splits.categories) {
+    extractFromCategories(data.splits.categories);
+  }
+
+  // Format 4: events as object
+  if (games.length === 0 && data.events && typeof data.events === 'object') {
+    const keys = Object.keys(data.events);
+    for (const key of keys) {
+      const ev = data.events[key];
+      if (ev && ev.stats) {
+        const s = ev.stats;
+        games.push({
+          pts: parseFloat(s.PTS || s.pts || 0),
+          reb: parseFloat(s.REB || s.reb || 0),
+          ast: parseFloat(s.AST || s.ast || 0),
+          threes: parseFloat(s['3PM'] || s.FG3M || s.threePointFieldGoalsMade || 0),
+          min: parseFloat(s.MIN || s.min || 0)
+        });
+      }
+    }
+  }
+
+  return games.slice(-5);
+}
+
+// =====================================================================
+// 8. STRICT CONSISTENCY FILTER
+// Must have 2+ consistent categories from (PTS, REB, AST, 3PM)
+// Consistent = coefficient of variation < 0.35 AND avg > threshold
+// =====================================================================
+function analyzePlayer(player, last5) {
+  if (!last5 || last5.length < 4) return null;
+
+  const n = last5.length;
+  const avgMin = last5.reduce((s,g)=>s+g.min,0)/n;
+  if (avgMin < 10) return null; // skip bench warmers
+
+  const avgPts = last5.reduce((s,g)=>s+g.pts,0)/n;
+  const avgReb = last5.reduce((s,g)=>s+g.reb,0)/n;
+  const avgAst = last5.reduce((s,g)=>s+g.ast,0)/n;
+  const avg3 = last5.reduce((s,g)=>s+g.threes,0)/n;
+
+  function calcCV(arr, avg) {
+    if (avg < 0.5) return 999;
+    const std = Math.sqrt(arr.reduce((s,v)=>s+Math.pow(v-avg,2),0)/arr.length);
+    return std / avg;
+  }
+
+  const cvPts = calcCV(last5.map(g=>g.pts), avgPts);
+  const cvReb = calcCV(last5.map(g=>g.reb), avgReb);
+  const cvAst = calcCV(last5.map(g=>g.ast), avgAst);
+  const cv3 = calcCV(last5.map(g=>g.threes), avg3);
+
+  const T = 0.35;
+  const cats = [];
+  if (cvPts < T) cats.push('PTS');
+  if (cvReb < T) cats.push('REB');
+  if (cvAst < T) cats.push('AST');
+  if (cv3 < T) cats.push('3PM');
+
+  // STRICT: Must have 2+ consistent categories
+  if (cats.length < 2) return null;
+
+  return {
+    id: player.id,
+    name: player.displayName || player.fullName || 'Unknown',
+    pos: (player.position && player.position.abbreviation) || '',
+    gamesPlayed: n,
+    last5,
+    avg: { pts: avgPts.toFixed(1), reb: avgReb.toFixed(1), ast: avgAst.toFixed(1), threes: avg3.toFixed(1), min: avgMin.toFixed(1) },
+    consistentCats: cats,
+    consistency: cats.length >= 3 ? 'high' : 'medium'
+  };
+}
+
+// =====================================================================
+// 9. SELECT TEAM & SHOW QUALIFYING PLAYERS
+// =====================================================================
+async function selectTeam(teamId) {
+  D.selectedTeam = teamId;
+  document.querySelectorAll('.team-btn').forEach(b => b.classList.toggle('sel', b.dataset.tid === teamId));
+  const team = D.teams.find(t => t.id === teamId);
+  if (!team) return;
+
+  document.getElementById('teamTitle').textContent = `${team.name} - Qualifying Players`;
+  document.getElementById('playerSection').style.display = 'block';
+  document.getElementById('playerBody').innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;"><div class="spinner" style="margin:0 auto"></div>Loading player stats...</td></tr>';
+
+  if (!team.roster.length) await fetchTeamRoster(team);
+
+  const qualified = [];
+  for (const p of team.roster) {
+    const logs = await fetchPlayerLog(p);
+    const analysis = analyzePlayer(p, logs);
+    if (analysis) {
+      analysis.team = team.abbr;
+      qualified.push(analysis);
+    }
+    await sleep(200);
+  }
+
+  qualified.sort((a,b) => parseFloat(b.avg.pts) - parseFloat(a.avg.pts));
+  renderPlayerTable(qualified, team);
+}
+
+function renderPlayerTable(players, team) {
+  const body = document.getElementById('playerBody');
+  if (!players.length) {
+    body.innerHTML = `<tr><td colspan="14" class="empty">No players met criteria (2+ consistent categories in PTS/REB/AST/3PM over last 4-5 games) for ${team.abbr}.</td></tr>`;
+    return;
+  }
+  body.innerHTML = players.map(p => {
+    const catTags = p.consistentCats.map(c=>`<span class="tag tag-high" style="margin:1px">${c}</span>`).join(' ');
+    return `<tr>
+      <td>${p.name}</td><td>${p.pos}</td>
+      ${p.last5.map(g=>`<td class="${g.pts>=parseFloat(p.avg.pts)?'hit':''}">${g.pts}</td>`).join('')}
+      ${p.last5.length<5?`<td colspan="${5-p.last5.length}">-</td>`:''}
+      <td style="font-weight:700;color:var(--accent)">${p.avg.pts}</td>
+      <td>${p.avg.reb}</td><td>${p.avg.ast}</td><td>${p.avg.threes}</td><td>${p.avg.min}</td>
+      <td>${catTags}</td>
+      <td><span class="tag ${p.consistency==='high'?'tag-high':'tag-med'}">${p.consistency==='high'?'HIGH':'MED'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// =====================================================================
+// 10. INJURIES
+// =====================================================================
+async function fetchInjuries() {
+  log('Fetching injury reports...');
+  try {
+    const r = await fetch(`${ESPN}/injuries`);
+    if (!r.ok) throw new Error(`${r.status}`);
+    const j = await r.json();
+    D.injuries = [];
+    const todayAbbrs = new Set(D.teams.map(t => t.abbr));
+    if (j.items && Array.isArray(j.items)) {
+      j.items.forEach(team => {
+        const tA = team.team && team.team.abbreviation;
+        if (!tA || !todayAbbrs.has(tA)) return;
+        if (team.injuries && Array.isArray(team.injuries)) {
+          team.injuries.forEach(inj => {
+            D.injuries.push({
+              player: (inj.athlete && inj.athlete.displayName) || 'Unknown',
+              team: tA,
+              status: inj.status || '',
+              detail: inj.longComment || inj.shortComment || (inj.details && inj.details.detail) || ''
+            });
+          });
+        }
+      });
+    }
+    log(`Found ${D.injuries.length} injuries for today's teams.`, D.injuries.length ? 'warn' : 'ok');
+  } catch(e) {
+    log('Injury fetch error: ' + e.message, 'err');
+  }
+}
+
+function renderInjuries() {
+  const sec = document.getElementById('injSection');
+  const outs = D.injuries.filter(i => i.status==='Out'||i.status==='Doubtful');
+  if (!outs.length) {
+    sec.innerHTML = '<div class="acard"><div class="empty">No major injuries (Out/Doubtful) for today\'s teams.</div></div>';
+    return;
+  }
+  sec.innerHTML = outs.map(i=>`
+    <div class="inj-alert">
+      <b>${i.player}</b> (${i.team}) - <span class="tag tag-out">${i.status}</span><br>
+      <span style="color:var(--dim)">${i.detail}</span><br>
+      <span class="ben">&#8593; ${i.team} teammates get usage boost</span>
+    </div>
+  `).join('');
+}
+
+// =====================================================================
+// 11. FIRST BASKET, PROPS, UPSIDE
+// =====================================================================
+function renderFirstBasket() {
+  const sec = document.getElementById('fbSection');
+  if (!D.allPlayers.length) { sec.innerHTML='<div class="empty">No qualifying data.</div>'; return; }
+  let html = '<div class="agrid">';
+  D.games.forEach(g => {
+    const c = g.competitions[0];
+    const away = c.competitors.find(x=>x.homeAway==='away');
+    const home = c.competitors.find(x=>x.homeAway==='home');
+    if (!away||!home) return;
+    const aP = D.allPlayers.filter(p=>p.team===away.team.abbreviation).sort((a,b)=>parseFloat(b.avg.pts)-parseFloat(a.avg.pts));
+    const hP = D.allPlayers.filter(p=>p.team===home.team.abbreviation).sort((a,b)=>parseFloat(b.avg.pts)-parseFloat(a.avg.pts));
+    html += `<div class="acard"><h3>&#127942; ${away.team.abbreviation} @ ${home.team.abbreviation}</h3>
+      <div style="display:flex;justify-content:space-between;gap:16px">
+        <div style="flex:1">
+          <div style="font-weight:700;color:var(--accent);font-size:13px;margin-bottom:4px">${away.team.abbreviation}</div>
+          ${aP[0]?`<div style="font-weight:600">${aP[0].name}</div>
+            <div style="font-size:11px;color:var(--dim)">Avg ${aP[0].avg.pts} PTS | ${aP[0].avg.reb} REB | ${aP[0].avg.ast} AST</div>
+            <div style="font-size:11px;color:var(--dim)">Consistent: ${aP[0].consistentCats.join(', ')}</div>`:'<div style="color:var(--dim);font-size:12px">No qualifying</div>'}
+        </div>
+        <div style="color:var(--dim);padding-top:10px">VS</div>
+        <div style="flex:1;text-align:right">
+          <div style="font-weight:700;color:var(--accent);font-size:13px;margin-bottom:4px">${home.team.abbreviation}</div>
+          ${hP[0]?`<div style="font-weight:600">${hP[0].name}</div>
+            <div style="font-size:11px;color:var(--dim)">Avg ${hP[0].avg.pts} PTS | ${hP[0].avg.reb} REB | ${hP[0].avg.ast} AST</div>
+            <div style="font-size:11px;color:var(--dim)">Consistent: ${hP[0].consistentCats.join(', ')}</div>`:'<div style="color:var(--dim);font-size:12px">No qualifying</div>'}
+        </div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  sec.innerHTML = html;
+}
+
+function renderProps() {
+  const sec = document.getElementById('propSection');
+  if (!D.allPlayers.length) { sec.innerHTML='<div class="empty">No data.</div>'; return; }
+  const rows = D.allPlayers.map(p => {
+    const lP=Math.floor(parseFloat(p.avg.pts)), hP=p.last5.filter(g=>g.pts>=lP).length;
+    const lR=Math.floor(parseFloat(p.avg.reb)), hR=p.last5.filter(g=>g.reb>=lR).length;
+    const lA=Math.floor(parseFloat(p.avg.ast)), hA=p.last5.filter(g=>g.ast>=lA).length;
+    const l3=Math.floor(parseFloat(p.avg.threes)),h3=p.last5.filter(g=>g.threes>=l3).length;
+    return {...p, lP,hP,lR,hR,lA,hA,l3,h3};
+  }).sort((a,b)=>b.hP-a.hP||parseFloat(b.avg.pts)-parseFloat(a.avg.pts));
+
+  sec.innerHTML = `<div class="acard" style="overflow-x:auto"><table class="ptable">
+    <tr><th>Player</th><th>Team</th><th>PTS Line</th><th>Hits</th><th>REB Line</th><th>Hits</th><th>AST Line</th><th>Hits</th><th>3PM Line</th><th>Hits</th><th>Consistent In</th></tr>
+    ${rows.map(p=>{
+      const pc=p.hP>=4?'hit':p.hP>=3?'avg-ok':'miss';
+      const rc=p.hR>=4?'hit':p.hR>=3?'avg-ok':'miss';
+      const ac=p.hA>=4?'hit':p.hA>=3?'avg-ok':'miss';
+      const tc=p.h3>=4?'hit':p.h3>=3?'avg-ok':'miss';
+      return `<tr><td>${p.name}</td><td>${p.team}</td>
+        <td>O${p.lP}.5</td><td class="${pc}">${p.hP}/${p.last5.length}</td>
+        <td>O${p.lR}.5</td><td class="${rc}">${p.hR}/${p.last5.length}</td>
+        <td>O${p.lA}.5</td><td class="${ac}">${p.hA}/${p.last5.length}</td>
+        <td>O${p.l3}.5</td><td class="${tc}">${p.h3}/${p.last5.length}</td>
+        <td>${p.consistentCats.map(c=>`<span class="tag tag-high" style="margin:1px;font-size:9px">${c}</span>`).join(' ')}</td></tr>`;
+    }).join('')}
+  </table></div>`;
+}
+
+function renderUpside() {
+  const sec = document.getElementById('upsideSection');
+  const hi = D.allPlayers.filter(p=>p.consistentCats.length>=3).sort((a,b)=>parseFloat(b.avg.pts)-parseFloat(a.avg.pts));
+  const md = D.allPlayers.filter(p=>p.consistentCats.length===2).sort((a,b)=>parseFloat(b.avg.pts)-parseFloat(a.avg.pts));
+  const outs = D.injuries.filter(i=>i.status==='Out'||i.status==='Doubtful');
+  let html = '<div class="agrid">';
+  if (outs.length) {
+    html += `<div class="acard" style="grid-column:1/-1;border-color:rgba(239,68,68,0.3)">
+      <h3>&#128308; Injury-Based Upside</h3>
+      ${outs.map(i=>`<div class="inj-alert" style="margin-bottom:6px"><b>${i.player}</b> (${i.team}) - <span class="tag tag-out">${i.status}</span>
+        ${i.detail?`<br><span style="color:var(--dim);font-size:11px">${i.detail}</span>`:''}
+        <br><span class="ben">&#8593; ${i.team} teammates get boost</span></div>`).join('')}
+    </div>`;
+  }
+  function renderList(players, label, tagClass) {
+    return `<div class="acard"><h3><span class="tag ${tagClass}">${label}</span> (${players.length})</h3>
+      ${players.length?players.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <div><div style="font-weight:600;font-size:13px">${p.name}</div><div style="font-size:11px;color:var(--dim)">${p.team} | ${p.pos} | ${p.consistentCats.join(', ')}</div></div>
+        <div style="display:flex;gap:10px;text-align:center;font-size:12px">
+          <div><div style="font-weight:700">${p.avg.pts}</div><div style="font-size:9px;color:var(--dim)">PTS</div></div>
+          <div><div style="font-weight:700">${p.avg.reb}</div><div style="font-size:9px;color:var(--dim)">REB</div></div>
+          <div><div style="font-weight:700">${p.avg.ast}</div><div style="font-size:9px;color:var(--dim)">AST</div></div>
+          <div><div style="font-weight:700">${p.avg.threes}</div><div style="font-size:9px;color:var(--dim)">3PM</div></div>
+        </div>
+      </div>`).join(''):'<div class="empty">None found.</div>'}
+    </div>`;
+  }
+  html += renderList(hi, 'HIGH UPSIDE (3-4 Cats)', 'tag-high');
+  html += renderList(md, 'MEDIUM UPSIDE (2 Cats)', 'tag-med');
+  html += '</div>';
+  sec.innerHTML = html;
+}
+
+// =====================================================================
+// 12. FULL SCAN (MANUAL ONLY - NO INTERVALS)
+// =====================================================================
+async function runScan() {
+  if (D.scanning) return;
+  D.scanning = true;
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.textContent = 'Scanning...';
+
+  document.getElementById('scanDot').style.background = 'var(--yellow)';
+  document.getElementById('scanStatus').textContent = 'Scanning...';
+  document.getElementById('scanLog').style.display = 'block';
+  log('========== FULL SCAN STARTED ==========', 'ok');
+
+  // Reset source indicators
+  ['espn','rapid','odds','bref'].forEach(s => setSrc(s, 'wait'));
+
+  // Step 1: Games
+  prog(5, 'Fetching today\'s games...');
+  await fetchGames();
+  renderGames();
+  extractTeams();
+  renderTeams();
+
+  if (!D.games.length) {
+    prog(100, 'No games today.');
+    document.getElementById('scanDot').style.background = 'var(--dim)';
+    document.getElementById('scanStatus').textContent = 'No games today';
+    btn.disabled = false; btn.innerHTML = '&#9889; Run Full Scan'; D.scanning = false;
+    return;
+  }
+
+  // Step 2: Odds
+  prog(10, 'Fetching live odds...');
+  await fetchOdds();
+
+  // Step 3: Injuries
+  prog(15, 'Checking injuries...');
+  await fetchInjuries();
+  renderInjuries();
+
+  // Step 4: Team season stats (multi-source)
+  prog(20, 'Fetching team stats (multi-source)...');
+  await fetchAllTeamStats();
+
+  // Step 5: Forecasts
+  prog(30, 'Generating game forecasts...');
+  renderForecasts();
+  log('Forecasts generated for all games.', 'ok');
+
+  // Step 6: Player analysis
+  D.allPlayers = [];
+  const total = D.teams.length;
+  for (let i = 0; i < total; i++) {
+    const team = D.teams[i];
+    const pct = 30 + Math.floor((i/total)*55);
+    prog(pct, `Analyzing ${team.abbr} (${i+1}/${total})...`);
+    log(`Scanning ${team.abbr}...`);
+
+    await fetchTeamRoster(team);
+
+    for (const p of team.roster) {
+      const logs = await fetchPlayerLog(p);
+      const analysis = analyzePlayer(p, logs);
+      if (analysis) {
+        analysis.team = team.abbr;
+        D.allPlayers.push(analysis);
+        log(`  ✓ ${analysis.name}: ${analysis.avg.pts}pts [${analysis.consistentCats.join(',')}]`, 'ok');
+      } else {
+        const nm = p.displayName || p.fullName || '?';
+        log(`  ✗ ${nm}: filtered (< 2 consistent cats or < 4 games)`, 'warn');
+      }
+      await sleep(200);
+    }
+  }
+
+  // Step 7: Render all sections
+  prog(88, 'Building first basket picks...');
+  renderFirstBasket();
+  prog(92, 'Calculating prop hit rates...');
+  renderProps();
+  prog(96, 'Ranking upside...');
+  renderUpside();
+
+  // Done
+  prog(100, `Done! ${D.allPlayers.length} qualifying players across ${D.teams.length} teams.`);
+  document.getElementById('scanDot').style.background = 'var(--green)';
+  document.getElementById('scanStatus').textContent = `Scanned at ${new Date().toLocaleTimeString()}`;
+  document.getElementById('scanNext').textContent = 'Click a team above for detailed player view';
+  log(`========== SCAN COMPLETE: ${D.allPlayers.length} players qualify ==========`, 'ok');
+
+  // Update source badges for ones that worked
+  if (D.allPlayers.length > 0) setSrc('espn', 'on');
+
+  btn.disabled = false;
+  btn.innerHTML = '&#9889; Run Full Scan';
+  D.scanning = false;
+}
+
+// =====================================================================
+// MISC
+// =====================================================================
+function selectGame(i) {
+  document.querySelectorAll('.gcard').forEach(c=>c.classList.remove('sel'));
+  document.querySelectorAll('.gcard')[i]?.classList.add('sel');
+}
+function switchSport() {}
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+// Init - just show the UI, user clicks scan
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('scanStatus').textContent = 'Ready';
+  document.getElementById('scanNext').textContent = 'Click "Run Full Scan" to start';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A1 Scanner v5.0 — Stocks + Growth Options + Algorithm</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#0a0e17;--bg2:#111827;--bg3:#1a2235;--bg4:#243049;--green:#00e676;--red:#ff1744;--gold:#ffd600;--cyan:#00e5ff;--blue:#448aff;--purple:#b388ff;--orange:#ff9100;--text:#e0e6f0;--dim:#6b7a99;--border:#1e293b}
+  body{font-family:'Courier New',monospace;background:var(--bg);color:var(--text);overflow-x:hidden}
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+  .header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .logo{font-size:20px;font-weight:bold;color:var(--gold);letter-spacing:2px}.logo span{color:var(--cyan)}
+  .header-right{display:flex;gap:16px;align-items:center}
+  .clock{color:var(--cyan);font-size:14px}
+  .market-status{padding:4px 12px;border-radius:4px;font-size:11px;font-weight:bold;text-transform:uppercase}
+  .market-open{background:rgba(0,230,118,.15);color:var(--green);border:1px solid var(--green)}
+  .market-closed{background:rgba(255,23,68,.15);color:var(--red);border:1px solid var(--red)}
+  .sched{font-size:10px;color:var(--dim);padding:3px 8px;border:1px solid var(--border);border-radius:3px}
+  .ticker-wrap{background:var(--bg2);border-bottom:1px solid var(--border);height:46px;overflow:hidden}
+  .main{display:grid;grid-template-columns:1fr 440px;gap:0;min-height:calc(100vh - 110px)}
+  .chart-area{border-right:1px solid var(--border);position:relative}
+  .sidebar{background:var(--bg2);overflow-y:auto;display:flex;flex-direction:column}
+  .scan-section{padding:10px;border-bottom:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap}
+  .scan-btn{flex:1;padding:10px 6px;font-family:inherit;font-size:11px;font-weight:bold;border:none;border-radius:6px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s;min-width:100px}
+  .scan-btn:hover{transform:translateY(-1px)}.btn-stocks{background:linear-gradient(135deg,#00e676,#00bfa5);color:#000}
+  .btn-chain{background:linear-gradient(135deg,#b388ff,#7c4dff);color:#fff}
+  .btn-algo{background:linear-gradient(135deg,#ff9100,#ff6d00);color:#000}
+  .scan-btn.scanning{animation:pulse 1.5s infinite;opacity:.8}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+  .scan-btn:disabled{opacity:.5;cursor:not-allowed}
+  .scan-progress{padding:0 12px 8px;font-size:11px;color:var(--cyan);min-height:16px;border-bottom:1px solid var(--border)}
+  .tabs{display:flex;border-bottom:1px solid var(--border)}
+  .tab{flex:1;padding:10px 4px;text-align:center;font-size:11px;font-weight:bold;cursor:pointer;border-bottom:2px solid transparent;color:var(--dim);transition:all .2s}
+  .tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+  .tab .ct{background:var(--bg4);padding:1px 7px;border-radius:10px;font-size:10px;margin-left:3px}
+  .results{flex:1;overflow-y:auto;padding:8px}
+  .rc{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer;transition:all .2s}
+  .rc:hover{border-color:var(--cyan);transform:translateX(2px)}
+  .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .tn{font-size:16px;font-weight:bold;color:var(--gold)}
+  .as{padding:3px 10px;border-radius:4px;font-size:12px;font-weight:bold}
+  .sh{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+  .sm{background:rgba(255,214,0,.15);color:var(--gold);border:1px solid rgba(255,214,0,.3)}
+  .sl{background:rgba(255,23,68,.15);color:var(--red);border:1px solid rgba(255,23,68,.3)}
+  .cp{display:flex;gap:14px;margin-bottom:8px;font-size:13px}.cp .lb{color:var(--dim);font-size:10px;display:block}
+  .cl{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+  .lb2{background:var(--bg);padding:6px;border-radius:4px;text-align:center;font-size:11px}
+  .lb2 .lb{color:var(--dim);font-size:9px;display:block;margin-bottom:2px}
+  .lb2.en{border-left:2px solid var(--cyan)}.lb2.st{border-left:2px solid var(--red)}.lb2.tp{border-left:2px solid var(--green)}.lb2.ex{border-left:2px solid var(--orange)}
+  .tg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  .t{padding:2px 6px;border-radius:3px;font-size:9px;background:var(--bg);color:var(--dim);border:1px solid var(--border)}
+  .t.bu{color:var(--green);border-color:rgba(0,230,118,.3)}.t.be{color:var(--red);border-color:rgba(255,23,68,.3)}.t.ne{color:var(--gold);border-color:rgba(255,214,0,.3)}
+  .cr{font-size:11px;color:var(--dim);line-height:1.4;border-top:1px solid var(--border);padding-top:6px;margin-top:4px}
+  .db{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:bold;margin-left:8px}
+  .d-b{background:rgba(0,230,118,.2);color:var(--green)}.d-s{background:rgba(255,23,68,.2);color:var(--red)}.d-n{background:rgba(255,214,0,.2);color:var(--gold)}
+  .og{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+  .gb{background:var(--bg);padding:4px;border-radius:3px;text-align:center;font-size:10px}
+  .gb .v{font-size:13px;font-weight:bold;color:var(--purple)}.gb .lb{color:var(--dim);font-size:8px}
+  /* Chain & algo tables */
+  .cs{padding:8px 12px;font-size:11px;color:var(--dim);border-bottom:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap}
+  .cs .sv{color:var(--cyan)}
+  .ct2{width:100%;border-collapse:collapse;font-size:11px}
+  .ct2 th{background:var(--bg4);padding:6px 4px;text-align:left;font-size:10px;color:var(--cyan);position:sticky;top:0;cursor:pointer;white-space:nowrap}
+  .ct2 th:hover{color:var(--gold)}
+  .ct2 td{padding:5px 4px;border-bottom:1px solid var(--border);white-space:nowrap}
+  .ct2 tr:hover{background:var(--bg3)}
+  .ct2 .cr2{border-left:2px solid var(--green)}.ct2 .pr{border-left:2px solid var(--red)}
+  .vb{display:inline-block;height:8px;background:var(--cyan);border-radius:2px;vertical-align:middle;margin-left:4px}
+  .sc2{font-weight:bold;padding:2px 6px;border-radius:3px;text-align:center}
+  .np{border-top:1px solid var(--border);max-height:200px;overflow-y:auto}
+  .nh{padding:8px 16px;font-size:13px;font-weight:bold;color:var(--gold);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg2)}
+  .ni{padding:6px 16px;border-bottom:1px solid var(--border);font-size:11px;cursor:pointer;transition:background .2s}.ni:hover{background:var(--bg3)}
+  .ns{display:inline-block;padding:1px 5px;border-radius:3px;font-size:9px;margin-left:4px}
+  .bb{background:var(--bg2);border-top:1px solid var(--border);padding:6px 24px;display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+  .mo{display:none;position:fixed;inset:0;background:rgba(10,14,23,.9);z-index:300;justify-content:center;align-items:center}.mo.active{display:flex}
+  .md{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:92%;max-width:750px;max-height:85vh;overflow-y:auto;padding:24px}
+  .mc{float:right;background:none;border:1px solid var(--border);color:var(--dim);padding:4px 12px;border-radius:4px;cursor:pointer;font-family:inherit}.mc:hover{color:var(--red);border-color:var(--red)}
+  .md h2{font-size:20px;color:var(--gold);margin-bottom:4px}
+  .md h3{font-size:13px;color:var(--cyan);margin:14px 0 6px;border-bottom:1px solid var(--border);padding-bottom:4px}
+  .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+  .dx{background:var(--bg3);padding:8px;border-radius:6px}.dx .lb{font-size:10px;color:var(--dim);margin-bottom:2px}.dx .vl{font-size:16px;font-weight:bold}
+  .ck{list-style:none;padding:0}.ck li{padding:3px 0;font-size:12px}.ck li.p{color:var(--green)}.ck li.f{color:var(--red)}.ck li.p::before{content:'✓ '}.ck li.f::before{content:'✗ '}
+  .bg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+  .bx{background:var(--bg);padding:5px;border-radius:4px;text-align:center;font-size:11px}.bx .v2{font-size:14px;font-weight:bold}
+  /* Algorithm models grid */
+  .mg{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}
+  .mx{background:var(--bg);padding:6px 4px;border-radius:4px;text-align:center;font-size:10px}
+  .mx .mv{font-size:14px;font-weight:bold;margin-bottom:2px}
+  .mx .ml{color:var(--dim);font-size:8px}
+  .consensus-badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:bold;background:rgba(0,230,118,.15);color:var(--green);border:1px solid var(--green);margin-left:6px}
+  .no-consensus{background:rgba(255,23,68,.1);color:var(--red);border-color:var(--red)}
+  @media(max-width:900px){.main{grid-template-columns:1fr}.chart-area{height:400px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">A1<span>SCANNER</span> <span style="font-size:11px;color:var(--dim)">v5.0</span></div>
+  <div class="header-right">
+    <div class="sched">Manual Scan | $0.50-$90 | Paid API</div>
+    <div class="clock" id="clock"></div>
+    <div class="market-status" id="marketStatus">--</div>
+  </div>
+</div>
+<div class="ticker-wrap" id="tickerTape"></div>
+<div class="main">
+  <div class="chart-area" id="chartArea"></div>
+  <div class="sidebar">
+    <div class="scan-section">
+      <button class="scan-btn btn-stocks" id="scanStockBtn" onclick="startStockScan()">SCAN STOCKS</button>
+      <button class="scan-btn btn-chain" id="scanChainBtn" onclick="startChainScan()">OPTIONS CHAIN</button>
+      <button class="scan-btn btn-algo" id="scanAlgoBtn" onclick="startAlgoScan()">ALGORITHM</button>
+    </div>
+    <div class="scan-progress" id="scanProgress">Ready — 150 stocks | $0.50-$90 | Top 20 each | DTE 0-14</div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('stocks',this)">STOCKS <span class="ct" id="stockCount">0</span></div>
+      <div class="tab" onclick="switchTab('options',this)">A1 OPTS <span class="ct" id="optionCount">0</span></div>
+      <div class="tab" onclick="switchTab('chain',this)">CHAIN <span class="ct" id="chainCount">0</span></div>
+      <div class="tab" onclick="switchTab('algo',this)">ALGO <span class="ct" id="algoCount">0</span></div>
+    </div>
+    <div class="results" id="results">
+      <div style="text-align:center;padding:40px 20px;color:var(--dim)">
+        <div style="font-size:40px;margin-bottom:12px">⚡</div>
+        <div style="font-size:14px"><span style="color:var(--green)">SCAN STOCKS</span> — Top 20 A1 setups ($0.50-$90)</div>
+        <div style="font-size:14px;margin-top:6px"><span style="color:var(--purple)">OPTIONS CHAIN</span> — DTE 0-14, MoveScore, Buyer/Seller Vol</div>
+        <div style="font-size:14px;margin-top:6px"><span style="color:var(--orange)">ALGORITHM</span> — 6 Academic Models, Consensus Ranking</div>
+        <div style="font-size:11px;margin-top:12px">Options use growth/news picks (different from stock results)</div>
+      </div>
+    </div>
+    <div class="np" id="newsPanel">
+      <div class="nh">NEWS</div>
+      <div id="newsList"><div style="padding:12px;text-align:center;color:var(--dim);font-size:11px">Loads after scan</div></div>
+    </div>
+  </div>
+</div>
+<div class="bb"><span>v5.0 | 150 Stocks | $0.50-$90 | DTE 0-14 | Top 20 Each | 6 Models | Manual Scan</span><span id="lastScan">Last: Never</span></div>
+<div class="mo" id="modalOverlay" onclick="if(event.target===this)closeModal()"><div class="md" id="modalContent"></div></div>
+
+<script>
+(function(){const c=document.getElementById('tickerTape');const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';s.async=true;s.textContent=JSON.stringify({symbols:[{proName:"FOREXCOM:SPXUSD",title:"S&P 500"},{proName:"FOREXCOM:NSXUSD",title:"NASDAQ"},{proName:"BITSTAMP:BTCUSD",title:"BTC"},{proName:"AMEX:SPY",title:"SPY"},{proName:"AMEX:QQQ",title:"QQQ"},{proName:"NASDAQ:NVDA",title:"NVDA"},{proName:"NASDAQ:TSLA",title:"TSLA"},{proName:"CBOE:VIX",title:"VIX"}],showSymbolLogo:true,colorTheme:"dark",isTransparent:true,displayMode:"adaptive",locale:"en"});c.appendChild(s)})();
+(function(){const c=document.getElementById('chartArea');const d=document.createElement('div');d.className='tradingview-widget-container';d.style.height='100%';d.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%"></div>';const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';s.async=true;s.textContent=JSON.stringify({autosize:true,symbol:"AMEX:SPY",interval:"D",timezone:"America/New_York",theme:"dark",style:"1",locale:"en",allow_symbol_change:true,calendar:false,studies:["STD;EMA","STD;VWAP","STD;RSI","STD;MACD","STD;Bollinger_Bands"],support_host:"https://www.tradingview.com"});d.appendChild(s);c.appendChild(d)})();
+</script>
+<script>
+const API=window.location.origin;let currentTab='stocks',stockResults=[],optionResults=[],chainContracts=[],chainStats={},algoResults=[],algoConsensus=[],newsItems=[],pollTimer=null;
+function setP(t){document.getElementById('scanProgress').textContent=t}
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-US',{hour12:true,hour:'2-digit',minute:'2-digit',second:'2-digit'});const h=n.getUTCHours()-4,m=n.getUTCMinutes(),t=h*60+m,el=document.getElementById('marketStatus');if(t>=570&&t<960){el.textContent='MARKET OPEN';el.className='market-status market-open'}else{el.textContent='MARKET CLOSED';el.className='market-status market-closed'}}
+setInterval(updateClock,1000);updateClock();
+function switchTab(t,el){currentTab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');renderResults()}
+
+async function startStockScan(){const b=document.getElementById('scanStockBtn');b.classList.add('scanning');b.disabled=true;setP('Sending stock scan...');try{await fetch(API+'/api/scan');if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(()=>poll('/api/status','/api/results','s'),2000)}catch(e){setP('Error: start scanner_server.py!');b.classList.remove('scanning');b.disabled=false}}
+async function startChainScan(){const b=document.getElementById('scanChainBtn');b.classList.add('scanning');b.disabled=true;setP('Starting options chain scan (150 stocks)...');try{await fetch(API+'/api/chain/scan');if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(()=>poll('/api/chain/status','/api/chain/results','c'),2500)}catch(e){setP('Error: start scanner_server.py!');b.classList.remove('scanning');b.disabled=false}}
+async function startAlgoScan(){const b=document.getElementById('scanAlgoBtn');b.classList.add('scanning');b.disabled=true;setP('Starting Algorithm engine (6 models)...');try{await fetch(API+'/api/algo/scan');if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(()=>poll('/api/algo/status','/api/algo/results','a'),2000)}catch(e){setP('Error: start scanner_server.py!');b.classList.remove('scanning');b.disabled=false}}
+
+async function poll(sUrl,rUrl,mode){try{const sr=await fetch(API+sUrl);const st=await sr.json();setP(st.progress||st.status);if(st.status==='complete'){clearInterval(pollTimer);pollTimer=null;const rr=await fetch(API+rUrl);const d=await rr.json();if(mode==='s'){stockResults=d.stocks||[];optionResults=d.options||[];newsItems=d.news||[];document.getElementById('stockCount').textContent=stockResults.length;document.getElementById('optionCount').textContent=optionResults.length;document.getElementById('lastScan').textContent='Last: '+d.timestamp;document.getElementById('scanStockBtn').classList.remove('scanning');document.getElementById('scanStockBtn').disabled=false;renderNews()}else if(mode==='c'){chainContracts=d.contracts||[];chainStats=d.stats||{};document.getElementById('chainCount').textContent=chainContracts.length;document.getElementById('lastScan').textContent='Chain: '+d.timestamp;document.getElementById('scanChainBtn').classList.remove('scanning');document.getElementById('scanChainBtn').disabled=false}else if(mode==='a'){algoResults=d.results||[];algoConsensus=d.consensus||[];document.getElementById('algoCount').textContent=algoConsensus.length;document.getElementById('lastScan').textContent='Algo: '+d.timestamp;document.getElementById('scanAlgoBtn').classList.remove('scanning');document.getElementById('scanAlgoBtn').disabled=false}renderResults()}}catch(e){console.error('Poll error:',e)}}
+
+function renderResults(){const el=document.getElementById('results');if(currentTab==='stocks')renderStocks(el);else if(currentTab==='options')renderOptions(el);else if(currentTab==='chain')renderChain(el);else if(currentTab==='algo')renderAlgo(el)}
+function sc(s){return s>=70?'sh':s>=45?'sm':'sl'}
+function dc(d){return d==='BUY'?'d-b':d==='SELL'?'d-s':'d-n'}
+
+function renderStocks(el){if(!stockResults.length){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--dim)">Click SCAN STOCKS for top 20 A1 setups ($0.50-$90)</div>';return}
+el.innerHTML=stockResults.map((r,i)=>`<div class="rc" onclick="showSD(${i})"><div class="ch"><div><span class="tn">${r.ticker}</span><span class="db ${dc(r.direction)}">${r.direction}</span></div><span class="as ${sc(r.score)}">A1:${r.score}</span></div><div class="cp"><div><span class="lb">PRICE</span>$${r.price.toFixed(2)}</div><div><span class="lb">CHANGE</span><span style="color:${r.change>=0?'var(--green)':'var(--red)'}">${r.change>=0?'+':''}${r.change.toFixed(2)}%</span></div><div><span class="lb">RSI</span>${r.rsi}</div><div><span class="lb">VOL</span>${r.vol_ratio}x</div></div><div class="cl"><div class="lb2 en"><span class="lb">ENTRY</span>$${r.entry}</div><div class="lb2 st"><span class="lb">STOP</span>$${r.stop_loss}</div><div class="lb2 tp"><span class="lb">TP1</span>$${r.tp1}</div><div class="lb2 ex"><span class="lb">R:R</span>1:${r.risk_reward}</div></div><div class="cr">${(r.signals||[]).slice(0,3).join(' | ')}</div></div>`).join('')}
+
+function renderOptions(el){if(!optionResults.length){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--dim)">Click SCAN STOCKS for top 20 growth options<br><span style="font-size:10px">News/research driven — different stocks from A1 tab</span></div>';return}
+el.innerHTML=optionResults.map((r,i)=>{const gs=r.growth_score||0;const gsc=gs>=60?'var(--green)':gs>=40?'var(--gold)':'var(--dim)';return `<div class="rc" onclick="showOD(${i})"><div class="ch"><div><span class="tn">${r.ticker}</span><span class="db ${r.type==='CALL'?'d-b':'d-s'}">${r.type}</span></div><span class="as ${sc(r.score)}">Score:${Math.round(r.score)}</span></div><div class="cp"><div><span class="lb">STRIKE</span>$${r.strike}</div><div><span class="lb">EXPIRY</span>${r.expiry}</div><div><span class="lb">DTE</span>${r.dte}d</div><div><span class="lb">PREM</span>$${r.premium}</div></div><div class="og"><div class="gb"><div class="v" style="color:${gsc}">${gs.toFixed(0)}</div><div class="lb">GROWTH</div></div><div class="gb"><div class="v" style="color:var(--cyan)">${r.news_score||0}%</div><div class="lb">NEWS</div></div><div class="gb"><div class="v" style="color:var(--blue)">${r.rec_score||0}%</div><div class="lb">ANALYSTS</div></div><div class="gb"><div class="v" style="color:var(--red)">${r.theta}</div><div class="lb">THETA</div></div></div><div class="cl"><div class="lb2 en"><span class="lb">ENTRY</span>$${r.entry}</div><div class="lb2 st"><span class="lb">STOP</span>$${r.stop}</div><div class="lb2 tp"><span class="lb">TP</span>$${r.tp}</div><div class="lb2 ex"><span class="lb">IV</span>${r.iv_rank}%</div></div><div class="cr">${(r.signals||[]).slice(0,3).join(' | ')}</div></div>`}).join('')}
+
+function renderChain(el){if(!chainContracts.length){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--dim)"><div style="font-size:30px;margin-bottom:8px">🔗</div>Click OPTIONS CHAIN to scan 150 stocks<br><span style="font-size:10px">DTE 0-14 | MoveScore | Max 3/stock | Buyer/Seller Vol</span></div>';return}
+const s=chainStats;let h=`<div class="cs"><span>Scanned: <span class="sv">${s.total_stocks_scanned||0}</span></span><span>Found: <span class="sv">${s.total_contracts_found||0}</span></span><span>C: <span class="sv">${s.calls_by_type?.C||0}</span></span><span>P: <span class="sv">${s.calls_by_type?.P||0}</span></span><span>Avg: <span class="sv">${s.avg_score||0}</span></span><span>Max: <span class="sv">${s.max_score||0}</span></span>${s.rate_limited?'<span style="color:var(--red)">RATE LIMITED</span>':''}</div>`;
+h+=`<div style="overflow-x:auto"><table class="ct2"><thead><tr><th onclick="sortC('move_score')">Move▼</th><th onclick="sortC('symbol')">Sym</th><th onclick="sortC('type')">C/P</th><th onclick="sortC('strike')">Strike</th><th onclick="sortC('expiry')">Expiry</th><th onclick="sortC('dte')">DTE</th><th onclick="sortC('ask')">Ask</th><th onclick="sortC('volume')">Vol</th><th onclick="sortC('buyer_volume')">Buy</th><th onclick="sortC('seller_volume')">Sell</th><th onclick="sortC('vol_surprise')">Surp</th><th onclick="sortC('iv')">IV%</th></tr></thead><tbody>`;
+for(const c of chainContracts){const scr=c.move_score;const clr=scr>=70?'var(--green)':scr>=40?'var(--gold)':'var(--dim)';const rc=c.type==='C'?'cr2':'pr';const bv=c.buyer_volume!=null?c.buyer_volume.toLocaleString():'N/A';const sv=c.seller_volume!=null?c.seller_volume.toLocaleString():'N/A';
+h+=`<tr class="${rc}" onclick="showCD(${chainContracts.indexOf(c)})" style="cursor:pointer"><td><span class="sc2" style="color:${clr}">${scr.toFixed(0)}</span><div class="vb" style="width:${Math.min(scr,100)*0.3}px;background:${clr}"></div></td><td style="color:var(--gold);font-weight:bold">${c.symbol}</td><td style="color:${c.type==='C'?'var(--green)':'var(--red)'}">${c.type}</td><td>$${c.strike}</td><td style="font-size:10px">${c.expiry}</td><td>${c.dte}d</td><td>$${c.ask}</td><td style="color:var(--cyan)">${c.volume.toLocaleString()}</td><td style="color:var(--green)">${bv}</td><td style="color:var(--red)">${sv}</td><td style="color:${c.vol_surprise>=2?'var(--green)':c.vol_surprise>=1.5?'var(--gold)':'var(--dim)'}">${c.vol_surprise.toFixed(1)}x</td><td>${c.iv}%</td></tr>`}
+h+='</tbody></table></div>';el.innerHTML=h}
+
+function renderAlgo(el){if(!algoConsensus.length&&!algoResults.length){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--dim)"><div style="font-size:30px;margin-bottom:8px">🧠</div>Click ALGORITHM to run 6 academic models<br><span style="font-size:10px">M1:Momentum | M2:MeanRev | M3:HybridVol | M4:QuantumML | M5:Fractional | M6:Ensemble</span><br><span style="font-size:10px;color:var(--orange)">Run Stock or Chain scan first for candidates</span></div>';return}
+const list=algoConsensus.length?algoConsensus:algoResults.slice(0,10);
+let h=`<div class="cs"><span>Total scored: <span class="sv">${algoResults.length}</span></span><span>Consensus (range≤15): <span class="sv">${algoConsensus.filter(x=>x.is_consensus).length}</span></span></div>`;
+h+=`<div style="overflow-x:auto"><table class="ct2"><thead><tr><th onclick="sortA('consensus_rank')">Rank</th><th onclick="sortA('symbol')">Sym</th><th>Option</th><th onclick="sortA('ask')">Ask</th><th onclick="sortA('m1')">M1</th><th onclick="sortA('m2')">M2</th><th onclick="sortA('m3')">M3</th><th onclick="sortA('m4')">M4</th><th onclick="sortA('m5')">M5</th><th onclick="sortA('m6')">M6</th><th>Range</th></tr></thead><tbody>`;
+for(const a of list){const e6=a.m6;const clr=e6>=65?'var(--green)':e6>=45?'var(--gold)':'var(--dim)';const con=a.is_consensus;
+h+=`<tr onclick="showAD(${list.indexOf(a)})" style="cursor:pointer"><td style="color:var(--gold);font-weight:bold">#${a.consensus_rank||'-'}</td><td style="color:var(--gold)">${a.symbol}</td><td style="font-size:10px">${a.type} $${a.strike} ${a.expiry}</td><td>$${a.ask}</td><td style="color:${mc(a.m1)}">${a.m1.toFixed(0)}</td><td style="color:${mc(a.m2)}">${a.m2.toFixed(0)}</td><td style="color:${mc(a.m3)}">${a.m3.toFixed(0)}</td><td style="color:${mc(a.m4)}">${a.m4.toFixed(0)}</td><td style="color:${mc(a.m5)}">${a.m5.toFixed(0)}</td><td style="color:${clr};font-weight:bold">${e6.toFixed(0)}</td><td>${con?'<span class="consensus-badge">'+a.score_range.toFixed(0)+'</span>':'<span class="consensus-badge no-consensus">'+a.score_range.toFixed(0)+'</span>'}</td></tr>`}
+h+='</tbody></table></div>';el.innerHTML=h}
+function mc(v){return v>=65?'var(--green)':v>=45?'var(--gold)':'var(--red)'}
+
+let sf='move_score',sd=-1;function sortC(f){if(sf===f)sd*=-1;else{sf=f;sd=-1}chainContracts.sort((a,b)=>{const va=a[f],vb=b[f];if(typeof va==='string')return sd*va.localeCompare(vb);return sd*((va||0)-(vb||0))});renderResults()}
+let asf='m6',asd=-1;function sortA(f){if(asf===f)asd*=-1;else{asf=f;asd=-1}const list=algoConsensus.length?algoConsensus:algoResults;list.sort((a,b)=>{const va=a[f],vb=b[f];if(typeof va==='string')return asd*va.localeCompare(vb);return asd*((va||0)-(vb||0))});renderResults()}
+
+function renderNews(){const el=document.getElementById('newsList');if(!newsItems||!newsItems.length){el.innerHTML='<div style="padding:12px;text-align:center;color:var(--dim);font-size:11px">No news</div>';return}el.innerHTML=newsItems.slice(0,10).map(n=>{const t=n.time?new Date(n.time*1000).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'';const c=n.sentiment==='bullish'?'background:rgba(0,230,118,.15);color:var(--green)':n.sentiment==='bearish'?'background:rgba(255,23,68,.15);color:var(--red)':'background:rgba(255,214,0,.15);color:var(--gold)';return `<div class="ni" onclick="if('${n.url}')window.open('${n.url}','_blank')"><span style="font-size:10px;color:var(--dim)">${t}</span> <span style="color:var(--gold)">${n.ticker||''}</span><span class="ns" style="${c}">${n.sentiment}</span><div style="font-size:12px;margin-top:2px">${n.headline||''}</div></div>`}).join('')}
+
+// Detail modals
+function showSD(i){const r=stockResults[i];if(!r)return;const bt=r.backtest||{};document.getElementById('modalContent').innerHTML=`<button class="mc" onclick="closeModal()">✕</button><h2>${r.ticker} — A1: ${r.score}/100</h2><div><span style="color:${r.change>=0?'var(--green)':'var(--red)'}">$${r.price.toFixed(2)} (${r.change>=0?'+':''}${r.change.toFixed(2)}%)</span><span class="db ${dc(r.direction)}" style="font-size:14px">${r.direction}</span></div><h3>Trade Levels</h3><div class="dg"><div class="dx"><div class="lb">ENTRY</div><div class="vl" style="color:var(--cyan)">$${r.entry}</div></div><div class="dx"><div class="lb">STOP</div><div class="vl" style="color:var(--red)">$${r.stop_loss}</div></div><div class="dx"><div class="lb">TP1 (2R)</div><div class="vl" style="color:var(--green)">$${r.tp1}</div></div><div class="dx"><div class="lb">TP2 (3R)</div><div class="vl" style="color:var(--green)">$${r.tp2}</div></div></div><h3>Backtest (1-5D)</h3><div class="bg">${[1,2,3,4,5].map(d=>{const v=bt['fwd_'+d+'d'];const c=v>0?'var(--green)':v<0?'var(--red)':'var(--dim)';return '<div class="bx"><div class="lb">'+d+'D</div><div class="v2" style="color:'+c+'">'+(v!=null?(v>0?'+':'')+v+'%':'--')+'</div></div>'}).join('')}</div><div style="font-size:11px;color:var(--dim)">5D Mom: ${bt.momentum_5d||'--'}% | WR: ${bt.win_rate_10d||'--'}% | <span style="color:${bt.direction==='BULLISH'?'var(--green)':'var(--red)'}">${bt.direction} ${bt.confidence||0}%</span></div><h3>Checklist</h3><ul class="ck"><li class="${r.ma_aligned?'p':'f'}">MA Aligned: ${r.ma_aligned?'Yes':'No'}</li><li class="${r.rsi>=50&&r.rsi<=70?'p':'f'}">RSI 50-70: ${r.rsi}</li><li class="${r.above_vwap?'p':'f'}">Above VWAP</li><li class="${r.vol_ratio>=1.3?'p':'f'}">Volume: ${r.vol_ratio}x</li><li class="${r.risk_reward>=2?'p':'f'}">R:R 1:${r.risk_reward}</li><li class="${r.bb_position>=50&&r.bb_position<=85?'p':'f'}">BB: ${r.bb_position}%</li></ul><h3>Signals</h3><div style="font-size:12px;line-height:1.6">${(r.signals||[]).map(s=>'<div style="color:var(--green)">▸ '+s+'</div>').join('')}${(r.flags||[]).map(f=>'<div style="color:var(--red)">▸ '+f+'</div>').join('')}</div>`;document.getElementById('modalOverlay').classList.add('active')}
+
+function showOD(i){const r=optionResults[i];if(!r)return;document.getElementById('modalContent').innerHTML=`<button class="mc" onclick="closeModal()">✕</button><h2>${r.ticker} ${r.type} $${r.strike} — ${r.expiry}</h2><div style="color:var(--purple)">Score: ${Math.round(r.score)}/100 | Growth: ${r.growth_score||0}/100</div><h3>Growth Analysis</h3><div class="dg"><div class="dx"><div class="lb">NEWS SENTIMENT</div><div class="vl" style="color:var(--cyan)">${r.news_score||0}% bullish</div></div><div class="dx"><div class="lb">ANALYST BUY</div><div class="vl" style="color:var(--blue)">${r.rec_score||0}%</div></div></div><h3>Greeks</h3><div class="dg"><div class="dx"><div class="lb">DELTA</div><div class="vl" style="color:var(--purple)">${r.delta}</div></div><div class="dx"><div class="lb">THETA</div><div class="vl" style="color:var(--red)">${r.theta}</div></div><div class="dx"><div class="lb">GAMMA</div><div class="vl">${r.gamma}</div></div><div class="dx"><div class="lb">VEGA</div><div class="vl">${r.vega}</div></div></div><h3>Trade</h3><div class="dg"><div class="dx"><div class="lb">ENTRY</div><div class="vl" style="color:var(--cyan)">$${r.entry}</div></div><div class="dx"><div class="lb">STOP</div><div class="vl" style="color:var(--red)">$${r.stop}</div></div><div class="dx"><div class="lb">TP</div><div class="vl" style="color:var(--green)">$${r.tp}</div></div><div class="dx"><div class="lb">R:R</div><div class="vl">1:${r.risk_reward}</div></div></div><h3>Signals</h3><div style="font-size:12px;line-height:1.6">${(r.signals||[]).map(s=>'<div style="color:var(--green)">▸ '+s+'</div>').join('')}</div>`;document.getElementById('modalOverlay').classList.add('active')}
+
+function showCD(i){const c=chainContracts[i];if(!c)return;const tp=c.type==='C'?'CALL':'PUT';const bv=c.buyer_volume!=null?c.buyer_volume.toLocaleString():'N/A';const sv=c.seller_volume!=null?c.seller_volume.toLocaleString():'N/A';document.getElementById('modalContent').innerHTML=`<button class="mc" onclick="closeModal()">✕</button><h2>${c.symbol} ${tp} $${c.strike} — ${c.expiry}</h2><div style="color:${c.type==='C'?'var(--green)':'var(--red)'}">DTE: ${c.dte} | ${c.moneyness} | Underlying: $${c.underlying_price?.toFixed(2)||'?'}</div><h3>MoveScore: <span style="color:${c.move_score>=70?'var(--green)':c.move_score>=40?'var(--gold)':'var(--red)'}">${c.move_score.toFixed(1)}/100</span></h3><div class="dg"><div class="dx"><div class="lb">TODAY VOL</div><div class="vl" style="color:var(--cyan)">${c.volume.toLocaleString()}</div></div><div class="dx"><div class="lb">BUYER VOL</div><div class="vl" style="color:var(--green)">${bv}</div></div><div class="dx"><div class="lb">SELLER VOL</div><div class="vl" style="color:var(--red)">${sv}</div></div><div class="dx"><div class="lb">OPEN INT</div><div class="vl">${c.open_interest.toLocaleString()}</div></div></div><div class="dg"><div class="dx"><div class="lb">VOL SURPRISE</div><div class="vl" style="color:${c.vol_surprise>=2?'var(--green)':'var(--dim)'}">${c.vol_surprise.toFixed(1)}x</div></div><div class="dx"><div class="lb">V/OI RATIO</div><div class="vl">${c.oi_ratio.toFixed(2)}</div></div><div class="dx"><div class="lb">GAMMA</div><div class="vl">${c.gamma_approx.toFixed(4)}</div></div><div class="dx"><div class="lb">IV</div><div class="vl">${c.iv}%</div></div></div><h3>Pricing</h3><div class="dg"><div class="dx"><div class="lb">BID</div><div class="vl">$${c.bid}</div></div><div class="dx"><div class="lb">ASK</div><div class="vl" style="color:var(--cyan)">$${c.ask}</div></div><div class="dx"><div class="lb">MID</div><div class="vl">$${c.mid}</div></div><div class="dx"><div class="lb">SPREAD</div><div class="vl">${c.spread_pct}%</div></div></div><h3>MoveScore Formula</h3><div style="font-size:12px;color:var(--dim);line-height:1.8"><code style="color:var(--cyan)">MoveScore = (VolSurprise×0.4) + (V/OI×0.3) + (Gamma×0.3)</code><br><code style="color:var(--cyan)">= (${c.vol_surprise.toFixed(2)}×0.4) + (${c.oi_ratio.toFixed(2)}×0.3) + (${c.gamma_approx.toFixed(4)}×0.3)</code></div>`;document.getElementById('modalOverlay').classList.add('active')}
+
+function showAD(i){const list=algoConsensus.length?algoConsensus:algoResults.slice(0,10);const a=list[i];if(!a)return;document.getElementById('modalContent').innerHTML=`<button class="mc" onclick="closeModal()">✕</button><h2>${a.symbol} ${a.type} $${a.strike} — ${a.expiry}</h2><div style="color:var(--orange)">Consensus Rank: #${a.consensus_rank||'-'} | Ensemble: ${a.m6.toFixed(1)}/100 ${a.is_consensus?'<span class="consensus-badge">CONSENSUS</span>':'<span class="consensus-badge no-consensus">NO CONSENSUS</span>'}</div><div style="font-size:11px;color:var(--dim)">Score range: ${a.score_range.toFixed(1)} ${a.is_consensus?'(≤15 = consensus)':'(>15 = no consensus)'}</div><h3>6 Academic Models</h3><div class="mg"><div class="mx"><div class="mv" style="color:${mc(a.m1)}">${a.m1.toFixed(1)}</div><div class="ml">M1 Momentum</div></div><div class="mx"><div class="mv" style="color:${mc(a.m2)}">${a.m2.toFixed(1)}</div><div class="ml">M2 MeanRev</div></div><div class="mx"><div class="mv" style="color:${mc(a.m3)}">${a.m3.toFixed(1)}</div><div class="ml">M3 HybridVol</div></div><div class="mx"><div class="mv" style="color:${mc(a.m4)}">${a.m4.toFixed(1)}</div><div class="ml">M4 QuantumML</div></div><div class="mx"><div class="mv" style="color:${mc(a.m5)}">${a.m5.toFixed(1)}</div><div class="ml">M5 Fractional</div></div><div class="mx"><div class="mv" style="color:${mc(a.m6)}">${a.m6.toFixed(1)}</div><div class="ml">M6 Ensemble</div></div></div><h3>Model Explanations</h3><div style="font-size:11px;color:var(--dim);line-height:1.8"><div><b style="color:var(--cyan)">M1 Momentum</b> (Jegadeesh & Titman): Price momentum over 10-22 trading days</div><div><b style="color:var(--cyan)">M2 Mean-Reversion</b>: Realized vs Implied volatility spread — higher when RV > IV</div><div><b style="color:var(--cyan)">M3 Hybrid Vol</b>: GARCH(1,1) + LSTM volume anomaly proxy forecast</div><div><b style="color:var(--cyan)">M4 Quantum ML</b>: Implied vs historical skew distribution reconstruction</div><div><b style="color:var(--cyan)">M5 Fractional</b>: Hurst exponent — >50 = trending (momentum), <50 = mean-reverting</div><div><b style="color:var(--cyan)">M6 Ensemble</b>: Average of M1-M5</div></div><h3>Contract Details</h3><div class="dg"><div class="dx"><div class="lb">ASK</div><div class="vl" style="color:var(--cyan)">$${a.ask}</div></div><div class="dx"><div class="lb">DTE</div><div class="vl">${a.dte} days</div></div><div class="dx"><div class="lb">VOLUME</div><div class="vl">${(a.volume||0).toLocaleString()}</div></div><div class="dx"><div class="lb">UNDERLYING</div><div class="vl">$${(a.underlying_price||0).toFixed(2)}</div></div></div>${a.note?'<div style="margin-top:10px;padding:8px;background:rgba(255,23,68,.1);border-radius:6px;font-size:11px;color:var(--red)">'+a.note+'</div>':''}`;document.getElementById('modalOverlay').classList.add('active')}
+
+function closeModal(){document.getElementById('modalOverlay').classList.remove('active')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+</script>
+</body>
+</html>
